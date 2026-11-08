@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAiBot } from '../engine/ai/player'
-import { DEFAULT_OPPONENTS, type AiProfile } from '../engine/ai/profile'
+import { DEFAULT_OPPONENT_IDS, makeOpponents, randomOpponents, type AiProfile, type PersonalityId } from '../engine/ai/profile'
 import type { Evaluation } from '../engine/evaluator/types'
 import { MahjongGame } from '../engine/game/game'
 import type { Action, Seat } from '../engine/game/types'
@@ -65,8 +65,8 @@ const SAVE_DEBOUNCE_MS = 400
 /** 立直後の自動ツモ切りまでの最短の間（ツモった牌が見えるように） */
 const AUTO_DISCARD_MIN_MS = 450
 
-function makePlayers(strength: GameSettings['strength']): PlayerInfo[] {
-  const profiles = DEFAULT_OPPONENTS.map((p) => ({ ...p, strength }))
+function makePlayers(strength: GameSettings['strength'], opponents: PersonalityId[]): PlayerInfo[] {
+  const profiles = makeOpponents(opponents, strength)
   return [
     { seat: 0, name: 'あなた', profile: null },
     ...profiles.map((p, i) => ({ seat: (i + 1) as Seat, name: p.name, profile: p })),
@@ -84,6 +84,8 @@ interface Session {
   startedAt: string
   /** この対局の設定（強さ・形式は対局中に変わらない） */
   settings: GameSettings
+  /** 席1〜3の AI の性格（対局ごとにランダム） */
+  opponents: PersonalityId[]
 }
 
 /**
@@ -106,7 +108,8 @@ export function useGame(prefs: GameSettings) {
   }, [prefs.sound])
 
   const strength = session?.settings.strength ?? prefs.strength
-  const players = useMemo(() => makePlayers(strength), [strength])
+  const opponents = session?.opponents ?? DEFAULT_OPPONENT_IDS
+  const players = useMemo(() => makePlayers(strength, opponents), [strength, opponents])
 
   const setupBots = (seed: number, list: PlayerInfo[]) => {
     const rand = createRng(seed ^ 0x5bd1e995)
@@ -117,9 +120,10 @@ export function useGame(prefs: GameSettings) {
   const start = useCallback(() => {
     const seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0
     const settings = { ...prefs }
+    const opponents = randomOpponents()
     unlockAudio()
-    setupBots(seed, makePlayers(settings.strength))
-    setSession({ id: newId(), startedAt: new Date().toISOString(), settings })
+    setupBots(seed, makePlayers(settings.strength, opponents))
+    setSession({ id: newId(), startedAt: new Date().toISOString(), settings, opponents })
     setGame(new MahjongGame({ seed, config: { length: settings.length } }))
     setEvals([])
     setQuizLog([])
@@ -131,8 +135,9 @@ export function useGame(prefs: GameSettings) {
     (record: GameRecord, stored: StoredEvaluation[]) => {
       unlockAudio()
       const g = MahjongGame.replay({ seed: record.seed, config: { length: record.settings.length } }, record.actions)
-      setupBots(record.seed + record.actions.length, makePlayers(record.settings.strength))
-      setSession({ id: record.id, startedAt: record.startedAt, settings: record.settings })
+      const opponents = record.opponents ?? DEFAULT_OPPONENT_IDS
+      setupBots(record.seed + record.actions.length, makePlayers(record.settings.strength, opponents))
+      setSession({ id: record.id, startedAt: record.startedAt, settings: record.settings, opponents })
       setGame(g)
       setQuizLog([])
       setEvals(
@@ -291,6 +296,7 @@ export function buildGameRecord(
     seed: game.state.seed,
     actions: game.state.actions,
     playerNames: players.map((p) => p.name),
+    opponents: session.opponents,
     roundLabel: roundLabel(r.wind, r.dealer, r.honba),
     result: ph.type === 'gameEnd' ? ph.result : null,
     summary: {

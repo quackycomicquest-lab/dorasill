@@ -9,7 +9,7 @@ import { kindName, kindOf, parseHand, type PhysicalTile } from '../rules/tile'
 import { makeView } from '../testing/makeView'
 import { dangerCategory, findThreats, seenCounts, tileDanger } from './danger'
 import { createAiBot, decide } from './player'
-import { DEFAULT_OPPONENTS, makeProfile } from './profile'
+import { DEFAULT_OPPONENTS, makeOpponents, makeProfile, PERSONALITY_IDS, randomOpponents } from './profile'
 
 const discardedKind = (view: PlayerView, a: Action) =>
   a.type === 'discard' ? kindName(view.hand.find((t) => t.id === a.tileId)!.kind) : a.type
@@ -144,6 +144,17 @@ describe('AI同士の対局', () => {
     }
   })
 
+  it('ハイブリッド型を含む全タイプで最後まで打てる（合法手のみ）', { timeout: 120000 }, () => {
+    const ids = PERSONALITY_IDS.filter((id) => !['speed', 'defense', 'value'].includes(id))
+    for (let i = 0; i < ids.length; i += 3) {
+      const r = createRng(100 + i)
+      const [a, b, c] = makeOpponents([ids[i], ids[(i + 1) % ids.length], ids[(i + 2) % ids.length]], 3)
+      const game = new MahjongGame({ seed: 100 + i, config: { length: 'tonpuu' } })
+      playToEnd(game, { 0: efficiencyBot, 1: createAiBot(a, r), 2: createAiBot(b, r), 3: createAiBot(c, r) })
+      expect(game.phase.type).toBe('gameEnd')
+    }
+  })
+
   it('強さ1〜3のすべてで最後まで打てる', { timeout: 120000 }, () => {
     const r = createRng(9)
     const game = new MahjongGame({ seed: 9, config: { length: 'tonpuu' } })
@@ -154,5 +165,25 @@ describe('AI同士の対局', () => {
       3: createAiBot(makeProfile('speed', 3), r),
     })
     expect(game.phase.type).toBe('gameEnd')
+  })
+})
+
+describe('卓の対戦相手', () => {
+  it('席ごとに独立にランダムで選ぶ（同じタイプが3人そろうこともある）', () => {
+    const r = createRng(1)
+    const seen = new Set<string>()
+    let triple = false
+    for (let i = 0; i < 2000; i++) {
+      const t = randomOpponents(r)
+      t.forEach((id) => seen.add(id))
+      if (t[0] === t[1] && t[1] === t[2]) triple = true
+    }
+    expect(seen.size).toBe(PERSONALITY_IDS.length)
+    expect(triple).toBe(true)
+  })
+
+  it('同じタイプが複数いるときは名前に A・B・C をつける', () => {
+    expect(makeOpponents(['defense', 'defense', 'defense'], 2).map((p) => p.name)).toEqual(['守備型A', '守備型B', '守備型C'])
+    expect(makeOpponents(['speed', 'balance', 'speed'], 2).map((p) => p.name)).toEqual(['速攻型A', 'バランス型', '速攻型B'])
   })
 })

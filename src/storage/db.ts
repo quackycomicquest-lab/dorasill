@@ -10,6 +10,7 @@
  *
  * 保存に失敗しても（プライベートブラウズなど）対局は続けられるよう、呼び出し側は例外を握りつぶしてよい。
  */
+import type { PersonalityId } from '../engine/ai/profile'
 import type { ReviewItem } from '../engine/coach/review'
 import type { Evaluation, EvaluationRecord } from '../engine/evaluator/types'
 import type { Action, GameResult } from '../engine/game/types'
@@ -98,6 +99,8 @@ export interface GameRecord {
   seed: number
   actions: Action[]
   playerNames: string[]
+  /** 席1〜3の AI の性格（古い記録には無い。無ければ速攻・守備・打点） */
+  opponents?: PersonalityId[]
   /** 最後に進んでいた局の表示名（例: 南2局 1本場） */
   roundLabel: string
   result: GameResult | null

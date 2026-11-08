@@ -275,7 +275,13 @@ button {
 }
 .opponents b {
   color: var(--text);
-  min-width: 4em;
+  min-width: 5.5em;
+  flex: none;
+}
+.opponents__lead {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 /* ------------------------------------------------------------------ 対局画面（Mac：横長） */
@@ -2589,10 +2595,15 @@ html.phone-land .segmented__item {
   font-size: 0.78rem;
   white-space: nowrap;
 }
-/* 対戦相手の説明は設定の下に3列で */
+/* 対戦相手の説明は設定の下に4列で */
+html.phone-land .opponents__lead {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.72rem;
+}
 html.phone-land .opponents {
   grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   font-size: 0.72rem;
   margin-top: 2px;

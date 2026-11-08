@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { PersonalityId } from '../engine/ai/profile'
 import { evaluateDecision } from '../engine/evaluator/evaluate'
 import { MahjongGame } from '../engine/game/game'
 import { efficiencyBot } from '../engine/game/simpleBots'
@@ -20,6 +21,7 @@ import {
 } from './db'
 
 const settings = { length: 'tonpuu', strength: 2, evalMode: 'light', aiSpeed: 'fast' } as const
+const opponents: PersonalityId[] = ['defense', 'defense', 'balance']
 const players: PlayerInfo[] = ['あなた', '速攻型', '守備型', '打点型'].map((name, seat) => ({
   seat: seat as 0 | 1 | 2 | 3,
   name,
@@ -51,7 +53,7 @@ describe('対局の保存と再開', () => {
   it('seed と行動列から、保存した時点の局面をそのまま再現できる', async () => {
     const game = new MahjongGame({ seed: 123, config: { length: 'tonpuu' } })
     playSteps(game, 300)
-    const record = buildGameRecord(game, { id: 'g1', startedAt: '2026-11-05T10:00:00Z', settings }, players, [])
+    const record = buildGameRecord(game, { id: 'g1', startedAt: '2026-11-05T10:00:00Z', settings, opponents }, players, [])
     await saveGame(record)
 
     const loaded = (await getGame('g1'))!
@@ -59,6 +61,7 @@ describe('対局の保存と再開', () => {
     const replayed = MahjongGame.replay({ seed: loaded.seed, config: { length: loaded.settings.length } }, loaded.actions)
     expect(JSON.stringify(replayed.state)).toBe(JSON.stringify(game.state))
     expect(loaded.finishedAt).toBeNull()
+    expect(loaded.opponents).toEqual(opponents)
     expect((await latestUnfinishedGame())?.id).toBe('g1')
   })
 
@@ -66,7 +69,7 @@ describe('対局の保存と再開', () => {
     const game = new MahjongGame({ seed: 5, config: { length: 'tonpuu' } })
     playSteps(game, 100000)
     expect(game.phase.type).toBe('gameEnd')
-    await saveGame(buildGameRecord(game, { id: 'done', startedAt: '2026-11-05T09:00:00Z', settings }, players, []))
+    await saveGame(buildGameRecord(game, { id: 'done', startedAt: '2026-11-05T09:00:00Z', settings, opponents }, players, []))
     const g = (await getGame('done'))!
     expect(g.finishedAt).not.toBeNull()
     expect(g.result?.ranks).toHaveLength(4)
@@ -74,7 +77,7 @@ describe('対局の保存と再開', () => {
   })
 
   it('一覧は更新が新しい順', async () => {
-    const base = buildGameRecord(new MahjongGame({ seed: 1 }), { id: 'a', startedAt: 'x', settings }, players, [])
+    const base = buildGameRecord(new MahjongGame({ seed: 1 }), { id: 'a', startedAt: 'x', settings, opponents }, players, [])
     await saveGame({ ...base, id: 'old', updatedAt: '2026-11-01T00:00:00Z' })
     await saveGame({ ...base, id: 'new', updatedAt: '2026-11-05T00:00:00Z' })
     expect((await listGames()).map((g) => g.id)).toEqual(['new', 'old'])
@@ -121,7 +124,7 @@ describe('打牌評価の保存（仕様 §3-4）', () => {
     expect(again.status).not.toBe('unavailable')
 
     // 対局レコードの集計
-    const rec = buildGameRecord(game, { id: 'g', startedAt: 'x', settings }, players, entries)
+    const rec = buildGameRecord(game, { id: 'g', startedAt: 'x', settings, opponents }, players, entries)
     expect(rec.summary.evaluated).toBe(3)
     expect(rec.summary.averageScore).not.toBeNull()
   })

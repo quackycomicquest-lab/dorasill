@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_OPPONENTS } from './engine/ai/profile'
+import { PERSONALITIES, PERSONALITY_IDS } from './engine/ai/profile'
 import { latestUnfinishedGame, listEvaluations, type GameRecord } from './storage/db'
 import { AnalysisScreen, type ReviewRequest } from './ui/AnalysisScreen'
 import { GameScreen } from './ui/GameScreen'
@@ -154,11 +154,12 @@ export default function App() {
                 }}
               />
             </fieldset>
+            <p className="opponents__lead">対戦相手は対局ごとに、次の{PERSONALITY_IDS.length}タイプからランダムに3人（同じタイプが重なることもあります）</p>
             <ul className="opponents">
-              {DEFAULT_OPPONENTS.map((p) => (
-                <li key={p.id}>
-                  <b>{p.name}</b>
-                  <span>{p.description}</span>
+              {PERSONALITY_IDS.map((id) => (
+                <li key={id}>
+                  <b>{PERSONALITIES[id].label}</b>
+                  <span>{PERSONALITIES[id].description}</span>
                 </li>
               ))}
             </ul>
