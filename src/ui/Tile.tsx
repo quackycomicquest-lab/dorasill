@@ -25,13 +25,11 @@ interface Props {
   sideways?: boolean
   /** 鳴かれて河から消えた牌 */
   ghost?: boolean
-  /** 並びの中の順番（傾けた卓で、牌の厚みが隣の牌に重なる順を決める。CSS の --i になる） */
-  order?: number
   onClick?: () => void
   onPointerEnter?: () => void
 }
 
-export function Tile({ tile, size = 'hand', selected, disabled, highlight, sideways, ghost, order, onClick, onPointerEnter }: Props) {
+export function Tile({ tile, size = 'hand', selected, disabled, highlight, sideways, ghost, onClick, onPointerEnter }: Props) {
   const cls = [
     'tile',
     `tile--${size}`,
@@ -47,7 +45,6 @@ export function Tile({ tile, size = 'hand', selected, disabled, highlight, sidew
     .join(' ')
 
   const label = tile ? (tile.red ? '赤' : '') + kindName(tile.kind) : '裏向きの牌'
-  const style = order === undefined ? undefined : ({ '--i': order } as React.CSSProperties)
   const content = tile ? <img className="tile__img" src={tileImageUrl(tile)} alt="" draggable={false} /> : null
   if (onClick) {
     return (
@@ -59,14 +56,13 @@ export function Tile({ tile, size = 'hand', selected, disabled, highlight, sidew
         disabled={disabled}
         onClick={onClick}
         onPointerEnter={onPointerEnter}
-        style={style}
       >
         {content}
       </button>
     )
   }
   return (
-    <span className={cls} role="img" aria-label={label} style={style}>
+    <span className={cls} role="img" aria-label={label}>
       {content}
     </span>
   )
