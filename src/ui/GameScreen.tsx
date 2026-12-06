@@ -7,6 +7,7 @@
  * 縦長の画面・幅の狭いウィンドウ：縦長の卓＋下部に折りたためる評価パネル
  */
 import { useState } from 'react'
+import { STANCE_LABELS, STANCE_SHORT } from '../engine/coach/haipai'
 import { Board } from './Board'
 import { Controls } from './Controls'
 import { Tile } from './Tile'
@@ -48,7 +49,7 @@ export function GameScreen({
   const r = view.round
   // iPhone の横画面か（src/viewport.ts が html に付ける印。画面を回すと次の描き直しで反映される）
   const phoneLand = document.documentElement.classList.contains('phone-land')
-  // この局の配牌の偏差値（最初の打牌の評価が届いたら出る）
+  // この局の配牌の方針（最初の打牌の評価が届いたら出る）
   const haipai = evals.find((e) => e.roundIndex === view.roundIndex && e.haipai)?.haipai ?? null
   // 自分が判断する場面ごとに操作部品を作り直す（AIの行動では作り直さない）
   const uiKey =
@@ -72,8 +73,11 @@ export function GameScreen({
             ))}
           </span>
           {haipai && (
-            <span className="topbar__haipai" title={`この局の配牌の偏差値（上位${haipai.top}%）`}>
-              配牌 {haipai.deviation}
+            <span
+              className={`topbar__haipai stance--${haipai.stance}`}
+              title={`この局の配牌：${STANCE_LABELS[haipai.stance]}（和了率 ${Math.round(haipai.winRate * 100)}%・和了時 ${Math.round(haipai.winValue).toLocaleString()}点）`}
+            >
+              配牌 {STANCE_SHORT[haipai.stance]}
             </span>
           )}
         </span>

@@ -1,28 +1,60 @@
 /**
- * 配牌の偏差値
+ * 配牌の方針（押し引きの4分類）
  *
- * 配牌の良し悪しを、最初の自分の番（配牌＋第1ツモの14枚）の評価から出す。
- * - 最初の打牌の評価の「最善の候補の局収支の見込み（best.ev）」を、ランダムな配牌の同じ値の分布
- *   （calibration.json の haipai、bench/calibrate-haipai.ts で測る）と比べて「上位何%か」を出す。
- * - 上位何%かを、正規分布の偏差値に直して表示する（上位16% ≒ 偏差値60、上位2% ≒ 偏差値70）。
- *   局収支の分布は偏っている（ほとんどは少しマイナス、まれに大きくプラス）ので、平均と標準偏差から直接計算せず、
- *   順位（上位何%か）を経由することで、偏りがあっても正しく並ぶようにしている。
+ * 配牌を見た時点で「この局はどれくらい押すか」を決める練習のための指標。
+ * 最初の自分の番（配牌＋第1ツモの14枚）の評価から、最善の候補の
+ * - 和了率の見込み（winRate）：速さ
+ * - 和了したときの平均点（winValue）：打点（親の1.5倍・ドラ・役も入る）
+ * を取り、それぞれ「AI 同士の配牌の中央値」（calibration.json の haipai、bench/calibrate-haipai.ts で測る）以上かで4つに分ける。
+ *
+ * どちらも自分の手と見えている牌（ドラ表示牌など）だけから出る値で、他家の手牌は使わない（評価エンジンは見えていない牌を
+ * ランダムに並べ替えて試すだけ）。和了率には「他家が先に和了ることもある」という平均的な見込みは入るが、それは誰の配牌でも同じ。
  * 値は保存しない。保存してある最初の打牌の評価から、毎回計算し直す。
  */
 import { CALIBRATION } from '../calibration/calibration'
 import type { Evaluation, EvaluationMode } from '../evaluator/types'
 import type { PlayerView } from '../game/view'
 
-export interface HaipaiScore {
-  /** 偏差値（50 が平均。おおむね 20〜80） */
-  deviation: number
-  /** 上位何%か（1〜99） */
-  top: number
-  /** 親の配牌か */
-  dealer: boolean
+export type HaipaiStance = 'push' | 'speed' | 'build' | 'fold'
+
+export const STANCES: HaipaiStance[] = ['push', 'speed', 'build', 'fold']
+
+export const STANCE_LABELS: Record<HaipaiStance, string> = {
+  push: '全力で押す',
+  speed: '先制を取りに行く',
+  build: '手を育てる',
+  fold: '降り気味',
 }
 
-type HaipaiTable = Record<EvaluationMode, { dealer: number[]; nonDealer: number[] }>
+/** 上のバーなど、狭いところに出す短い名前 */
+export const STANCE_SHORT: Record<HaipaiStance, string> = {
+  push: '全力',
+  speed: '先制',
+  build: '育てる',
+  fold: '降り気味',
+}
+
+/** その方針で打つときの目安 */
+export const STANCE_HINTS: Record<HaipaiStance, string> = {
+  push: '速くて高い。他家に先制されても押してよい手。',
+  speed: '速いが安い。先に聴牌して立直・仕掛けで和了りに行き、先制されたら無理をしない。',
+  build: '遅いが高い。役・ドラを活かして手を育て、先制されたら降りも考える。',
+  fold: '遅くて安い。安全な牌を残しながら打ち、他家の立直には早めに降りる。',
+}
+
+export interface HaipaiScore {
+  stance: HaipaiStance
+  /** 和了率の見込み（0〜1） */
+  winRate: number
+  /** 和了したときの平均点 */
+  winValue: number
+  /** 和了率が区切り以上か */
+  fast: boolean
+  /** 打点が区切り以上か */
+  high: boolean
+}
+
+type HaipaiTable = Record<EvaluationMode, { fastWinRate: number; highWinValue: number }>
 
 /** 最初の自分の番（まだ1枚も切っておらず、鳴いてもいない、ツモった直後の14枚）か */
 export function isFirstOwnTurn(view: PlayerView): boolean {
@@ -36,72 +68,58 @@ export function isFirstOwnTurn(view: PlayerView): boolean {
   )
 }
 
-/** 分位点の表（0%〜100% の昇順）で、value より低い配牌の割合（0〜1） */
-export function rankInTable(value: number, q: number[]): number {
-  const last = q.length - 1
-  if (value <= q[0]) return 0
-  if (value >= q[last]) return 1
-  let i = 0
-  while (i < last - 1 && q[i + 1] <= value) i++
-  const span = q[i + 1] - q[i]
-  const frac = span > 0 ? (value - q[i]) / span : 0.5
-  return (i + frac) / last
-}
-
-/**
- * 標準正規分布の分位点（下側確率 p になる z）。Acklam の近似（誤差 1e-9 程度）
- */
-export function normalQuantile(p: number): number {
-  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239]
-  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572]
-  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783]
-  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416]
-  const lo = 0.02425
-  if (p < lo) {
-    const q = Math.sqrt(-2 * Math.log(p))
-    return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
-  }
-  if (p > 1 - lo) return -normalQuantile(1 - p)
-  const q = p - 0.5
-  const r = q * q
-  return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1)
-}
-
-/** 端の値で偏差値が飛びすぎないよう、順位は 0.2%〜99.8% に収める（偏差値はおよそ 21〜79） */
-const RANK_CLAMP = 0.002
-
-/**
- * 最善の候補の局収支の見込み（ev）から配牌の偏差値を出す。基準の表がなければ null
- */
+/** 和了率と和了時の打点から4分類を出す。区切りがなければ null */
 export function haipaiScore(
-  ev: number,
-  dealer: boolean,
+  winRate: number,
+  winValue: number,
   mode: EvaluationMode,
   table: HaipaiTable | null | undefined = CALIBRATION.haipai,
 ): HaipaiScore | null {
-  const q = table?.[mode]?.[dealer ? 'dealer' : 'nonDealer']
-  if (!q || q.length < 2) return null
-  const rank = Math.min(1 - RANK_CLAMP, Math.max(RANK_CLAMP, rankInTable(ev, q)))
-  return {
-    deviation: Math.round(50 + 10 * normalQuantile(rank)),
-    top: Math.min(99, Math.max(1, Math.round((1 - rank) * 100))),
-    dealer,
-  }
+  const t = table?.[mode]
+  if (!t) return null
+  const fast = winRate >= t.fastWinRate
+  const high = winValue >= t.highWinValue
+  const stance: HaipaiStance = fast ? (high ? 'push' : 'speed') : high ? 'build' : 'fold'
+  return { stance, winRate, winValue, fast, high }
 }
 
-/** 評価済みの判断が最初の自分の番なら、その配牌の偏差値。そうでなければ null */
+/** 評価済みの判断が最初の自分の番なら、その配牌の方針。そうでなければ null */
 export function haipaiOf(
   snapshot: PlayerView,
   evaluation: Pick<Evaluation, 'best' | 'mode'>,
   table?: HaipaiTable,
 ): HaipaiScore | null {
   if (!isFirstOwnTurn(snapshot) || !evaluation.best) return null
-  return haipaiScore(evaluation.best.ev, snapshot.round.dealer === snapshot.seat, evaluation.mode, table ?? CALIBRATION.haipai)
+  return haipaiScore(evaluation.best.winRate, evaluation.best.winValue, evaluation.mode, table ?? CALIBRATION.haipai)
 }
 
-/** 配牌の偏差値の平均（局の数と平均。1局もなければ null） */
-export function averageHaipai(scores: (HaipaiScore | null)[]): { rounds: number; deviation: number } | null {
-  const list = scores.filter((s): s is HaipaiScore => s !== null)
-  if (list.length === 0) return null
-  return { rounds: list.length, deviation: list.reduce((n, s) => n + s.deviation, 0) / list.length }
+export interface StanceStat {
+  stance: HaipaiStance
+  /** その方針の配牌だった局の数 */
+  rounds: number
+  /** その局での判断の平均点（判断がなければ null） */
+  averageScore: number | null
+  /** その局での判断の数 */
+  decisions: number
+}
+
+/**
+ * 方針ごとの成績：配牌がその方針だった局で、どれだけうまく打てたか。
+ * decisions は局ごとの判断（roundKey で同じ局をまとめる）。局の最初の判断から配牌の方針が分かる
+ */
+export function stanceStats(
+  decisions: { roundKey: string; score: number; haipai: HaipaiScore | null }[],
+): StanceStat[] {
+  const stanceOfRound = new Map<string, HaipaiStance>()
+  for (const d of decisions) if (d.haipai) stanceOfRound.set(d.roundKey, d.haipai.stance)
+  return STANCES.map((stance) => {
+    const rounds = [...stanceOfRound.values()].filter((s) => s === stance).length
+    const scores = decisions.filter((d) => stanceOfRound.get(d.roundKey) === stance).map((d) => d.score)
+    return {
+      stance,
+      rounds,
+      decisions: scores.length,
+      averageScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
+    }
+  })
 }

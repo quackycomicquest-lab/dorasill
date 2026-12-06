@@ -47,7 +47,7 @@ export interface EvalEntry {
   label: string
   evaluation: Evaluation | null
   error: string | null
-  /** この判断が局の最初の自分の番なら、その配牌の偏差値（評価が届いてから計算する。保存はしない） */
+  /** この判断が局の最初の自分の番なら、その配牌の方針（押し引きの4分類。評価が届いてから計算する。保存はしない） */
   haipai?: HaipaiScore | null
 }
 

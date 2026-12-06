@@ -13,7 +13,7 @@ import {
   weakestCategory,
 } from '../engine/coach/abilities'
 import { CATEGORY_DESCRIPTIONS, type Category } from '../engine/coach/classify'
-import { averageHaipai, haipaiOf } from '../engine/coach/haipai'
+import { haipaiOf, STANCE_HINTS, STANCE_LABELS, stanceStats } from '../engine/coach/haipai'
 import { isDue, isMastered, type ReviewItem } from '../engine/coach/review'
 import { loadCoachData, type CoachData } from './coachData'
 import { FlagsSection } from './FlagsSection'
@@ -44,9 +44,15 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
     const n = PERIODS[period].n
     const gameIds = new Set(n === null ? ids : ids.slice(0, n))
     const quizzes = data.quizzes.filter((q) => gameIds.has(q.gameId))
-    const haipai = averageHaipai(ds.map((d) => haipaiOf(d.record.snapshot, d.record.evaluation)))
-    const averageScore = ds.length ? ds.reduce((n, d) => n + d.score, 0) / ds.length : null
-    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes, haipai, averageScore }
+    // 配牌の方針ごとの成績（局は対局IDと局の番号で見分ける）
+    const stances = stanceStats(
+      ds.map((d) => ({
+        roundKey: `${d.gameId}-${d.record.snapshot.roundIndex}`,
+        score: d.score,
+        haipai: haipaiOf(d.record.snapshot, d.record.evaluation),
+      })),
+    )
+    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes, stances }
   }, [data, period])
 
   const due = data?.reviews.filter((r) => isDue(r, data.loadedAt) && !isMastered(r)).length ?? 0
@@ -129,22 +135,33 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
                 </p>
               </section>
 
-              <section className="review-card luck" aria-label="配牌と判断">
+              <section className="review-card luck" aria-label="配牌の方針ごとの成績">
                 <div className="review-card__text">
-                  <h2>配牌（運）と判断（実力）</h2>
-                  <p className="luck__numbers">
-                    <span>
-                      配牌の平均 <b>偏差値 {view.haipai ? view.haipai.deviation.toFixed(1) : '—'}</b>
-                      <span className="muted">（{view.haipai?.rounds ?? 0}局）</span>
-                    </span>
-                    <span>
-                      判断の平均 <b>{view.averageScore != null ? `${view.averageScore.toFixed(1)}点` : '—'}</b>
-                      <span className="muted">（{view.ds.length}判断）</span>
-                    </span>
-                  </p>
+                  <h2>配牌の方針ごとの成績</h2>
+                  <table className="luck__table">
+                    <thead>
+                      <tr>
+                        <th>配牌</th>
+                        <th>局</th>
+                        <th>判断の平均</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {view.stances.map((s) => (
+                        <tr key={s.stance} className={`stance--${s.stance}`} title={STANCE_HINTS[s.stance]}>
+                          <th>{STANCE_LABELS[s.stance]}</th>
+                          <td>{s.rounds}</td>
+                          <td>
+                            {s.averageScore != null ? <b>{s.averageScore.toFixed(1)}点</b> : '—'}
+                            <span className="muted">（{s.decisions}判断）</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                   <p className="muted small">
-                    配牌の偏差値は配られた手の良さ（運）、判断の点数はその手をどう打ったか（実力）の目安です。偏差値50が平均的な配牌。
-                    成績が悪いときに、配牌が悪かったのか、打ち方が悪かったのかを見分けられます。
+                    配牌は、和了率（速さ）と和了時の打点がそれぞれ平均的な配牌より上か下かで4つに分けています。
+                    どの方針の局で点が低いかを見ると、押すべき手で押せていないのか、降りるべき手で押しすぎているのかが分かります。
                   </p>
                 </div>
               </section>

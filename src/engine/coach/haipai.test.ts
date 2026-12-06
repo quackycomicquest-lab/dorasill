@@ -2,50 +2,44 @@ import { describe, expect, it } from 'vitest'
 import { MahjongGame } from '../game/game'
 import { efficiencyBot } from '../game/simpleBots'
 import { getPlayerView } from '../game/view'
-import { haipaiScore, isFirstOwnTurn, normalQuantile, rankInTable } from './haipai'
+import { haipaiScore, isFirstOwnTurn, stanceStats, type HaipaiScore } from './haipai'
 
-/** 価値 0〜100 が一様に分布している表（価値 x の配牌は下から x%） */
-const linear = Array.from({ length: 101 }, (_, i) => i)
-const table = { full: { dealer: linear, nonDealer: linear }, light: { dealer: linear, nonDealer: linear } }
+const table = { full: { fastWinRate: 0.17, highWinValue: 5100 }, light: { fastWinRate: 0.2, highWinValue: 5000 } }
 
-describe('正規分布の分位点', () => {
-  it('よく知られた値と一致する', () => {
-    expect(normalQuantile(0.5)).toBeCloseTo(0, 6)
-    expect(normalQuantile(0.8413447)).toBeCloseTo(1, 4)
-    expect(normalQuantile(0.0227501)).toBeCloseTo(-2, 4)
-    expect(normalQuantile(0.9986501)).toBeCloseTo(3, 3)
+describe('配牌の方針（4分類）', () => {
+  it('和了率と打点が区切り以上かで分ける（区切りちょうどは「以上」に入る）', () => {
+    expect(haipaiScore(0.25, 8000, 'full', table)?.stance).toBe('push')
+    expect(haipaiScore(0.25, 3900, 'full', table)?.stance).toBe('speed')
+    expect(haipaiScore(0.1, 8000, 'full', table)?.stance).toBe('build')
+    expect(haipaiScore(0.1, 3900, 'full', table)?.stance).toBe('fold')
+    expect(haipaiScore(0.17, 5100, 'full', table)?.stance).toBe('push')
+  })
+
+  it('評価の精度ごとの区切りを使う', () => {
+    expect(haipaiScore(0.18, 5000, 'full', table)?.stance).toBe('speed')
+    expect(haipaiScore(0.18, 5000, 'light', table)?.stance).toBe('build')
+  })
+
+  it('区切りがなければ null', () => {
+    expect(haipaiScore(0.3, 8000, 'full', null)).toBeNull()
   })
 })
 
-describe('分位点の表での順位', () => {
-  it('表の間は線形に補う。表の外は 0 と 1', () => {
-    expect(rankInTable(50, linear)).toBeCloseTo(0.5)
-    expect(rankInTable(84.5, linear)).toBeCloseTo(0.845)
-    expect(rankInTable(-10, linear)).toBe(0)
-    expect(rankInTable(200, linear)).toBe(1)
-    expect(rankInTable(15, [0, 10, 10, 10, 20])).toBeGreaterThanOrEqual(0.75)
-  })
-})
-
-describe('配牌の偏差値', () => {
-  it('中央は偏差値50、上位16%は60、上位2%は70', () => {
-    expect(haipaiScore(50, false, 'full', table)).toEqual({ deviation: 50, top: 50, dealer: false })
-    expect(haipaiScore(84.13, false, 'full', table)?.deviation).toBe(60)
-    expect(haipaiScore(84.13, false, 'full', table)?.top).toBe(16)
-    expect(haipaiScore(97.72, true, 'light', table)?.deviation).toBe(70)
-  })
-
-  it('表の外でも偏差値は 21〜79 に収まり、上位は 1〜99%', () => {
-    const hi = haipaiScore(10_000, false, 'full', table)!
-    const lo = haipaiScore(-10_000, false, 'full', table)!
-    expect(hi.deviation).toBeLessThanOrEqual(79)
-    expect(lo.deviation).toBeGreaterThanOrEqual(21)
-    expect(hi.top).toBe(1)
-    expect(lo.top).toBe(99)
-  })
-
-  it('基準の表がなければ null', () => {
-    expect(haipaiScore(0, false, 'full', null)).toBeNull()
+describe('方針ごとの成績', () => {
+  it('局の最初の判断で分かった方針で、その局の判断をまとめる', () => {
+    const push = haipaiScore(0.3, 8000, 'full', table) as HaipaiScore
+    const fold = haipaiScore(0.1, 3000, 'full', table) as HaipaiScore
+    const stats = stanceStats([
+      { roundKey: 'g1-0', score: 90, haipai: push },
+      { roundKey: 'g1-0', score: 70, haipai: null },
+      { roundKey: 'g1-1', score: 40, haipai: fold },
+      { roundKey: 'g1-1', score: 60, haipai: null },
+      { roundKey: 'g1-2', score: 100, haipai: null }, // 最初の判断が無い局は数えない
+    ])
+    const by = Object.fromEntries(stats.map((s) => [s.stance, s]))
+    expect(by.push).toMatchObject({ rounds: 1, decisions: 2, averageScore: 80 })
+    expect(by.fold).toMatchObject({ rounds: 1, decisions: 2, averageScore: 50 })
+    expect(by.speed).toMatchObject({ rounds: 0, decisions: 0, averageScore: null })
   })
 })
 

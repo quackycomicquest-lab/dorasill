@@ -57,10 +57,11 @@ export interface CalibrationData {
    */
   damaTenpai?: { hazardByWall: number[][][]; hazardN?: number[][][]; ronRate: number[]; ronN?: number[]; games?: number }
   /**
-   * 配牌（最初の自分の番の14枚）の価値の分布（bench/calibrate-haipai.ts）。
-   * 最善の候補の局収支の見込みの分位点 0%, 1%, …, 100%（101個）。評価の精度・親か子かで分ける
+   * 配牌の方針（押し引きの4分類）の区切り（bench/calibrate-haipai.ts）。
+   * 最初の自分の番の最善の候補の、和了率（fastWinRate 以上なら速い）と和了時の平均点（highWinValue 以上なら高い）。
+   * どちらも AI 同士の配牌の中央値。評価の精度ごとに分ける。n は測った配牌の数
    */
-  haipai?: Record<'full' | 'light', { dealer: number[]; nonDealer: number[] }> & { n?: { dealer: number; nonDealer: number } }
+  haipai?: Record<'full' | 'light', { fastWinRate: number; highWinValue: number }> & { n?: number }
 }
 
 /** 検証用：環境変数 MAHJONG_NO_CALIBRATION=1 なら実測値を使わず既定値だけで動かす（Node 実行時のみ） */

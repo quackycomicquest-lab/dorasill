@@ -5,6 +5,9 @@
  * - 各席の河・立直棒・他家の手牌・副露は「卓と同じ大きさのレイヤー」を席の向きに回転させて置く
  * - 卓の四隅にプレイヤー表示（自分は左下、下家は右下、対面は右上、上家は左上）
  * 自分（席0）が下、下家（席1）が右、対面（席2）が上、上家（席3）が左。
+ *
+ * 卓の上の物（河・中央パネル・他家の手牌・副露）は board__scene に入れる。iPhone の横画面ではこれだけを奥へ傾け、
+ * 牌に厚みを付け、他家の手牌を縁に立てる（雀魂と同じく、名札は傾けずに画面に平らに重ねる）。
  */
 import type { CalledMeld, RiverTile, Seat } from '../engine/game/types'
 import type { PlayerView } from '../engine/game/view'
@@ -25,44 +28,46 @@ export function Board({ view, players, activeSeat }: Props) {
   const r = view.round
   return (
     <div className="board" aria-label="麻雀卓">
-      <div className="board__felt" aria-hidden />
-      {view.players.map((p) => {
-        const pos = (p.seat - view.seat + 4) % 4
-        const wind = seatWind(p.seat, r.dealer)
-        return (
-          <div key={p.seat} className={`board__layer board__layer--${pos}`}>
-            {/* 中央パネルのこの席の辺：風と点数 */}
-            <div className={`center-side ${activeSeat === p.seat ? 'is-active' : ''}`}>
-              <span className={`center-side__wind ${p.seat === r.dealer ? 'is-dealer' : ''}`}>{wind}</span>
-              <span className="center-side__points">{p.points.toLocaleString()}</span>
-            </div>
-            {p.riichi && <img className="riichi-stick" src={RIICHI_STICK} alt="立直棒" />}
-            <River river={p.river} last={view.lastDiscard?.seat === p.seat} />
-            {pos !== 0 && (
-              <div className="board__edge">
-                <div className="opp-hand" aria-label={`${players[p.seat].name}の手牌 ${p.handCount}枚`}>
-                  {Array.from({ length: p.handCount }, (_, i) => (
-                    <Tile key={i} tile={null} size="mini" />
-                  ))}
-                </div>
-                <Melds melds={p.melds} owner={p.seat} size="mini" />
+      <div className="board__scene">
+        <div className="board__felt" aria-hidden />
+        {view.players.map((p) => {
+          const pos = (p.seat - view.seat + 4) % 4
+          const wind = seatWind(p.seat, r.dealer)
+          return (
+            <div key={p.seat} className={`board__layer board__layer--${pos}`}>
+              {/* 中央パネルのこの席の辺：風と点数 */}
+              <div className={`center-side ${activeSeat === p.seat ? 'is-active' : ''}`}>
+                <span className={`center-side__wind ${p.seat === r.dealer ? 'is-dealer' : ''}`}>{wind}</span>
+                <span className="center-side__points">{p.points.toLocaleString()}</span>
               </div>
-            )}
-          </div>
-        )
-      })}
+              {p.riichi && <img className="riichi-stick" src={RIICHI_STICK} alt="立直棒" />}
+              <River river={p.river} last={view.lastDiscard?.seat === p.seat} />
+              {pos !== 0 && (
+                <div className="board__edge">
+                  <div className="opp-hand" aria-label={`${players[p.seat].name}の手牌 ${p.handCount}枚`}>
+                    {Array.from({ length: p.handCount }, (_, i) => (
+                      <Tile key={i} tile={null} size="mini" />
+                    ))}
+                  </div>
+                  <Melds melds={p.melds} owner={p.seat} size="mini" />
+                </div>
+              )}
+            </div>
+          )
+        })}
 
-      <div className="board__center">
-        <div className="center__round">
-          {['東', '南', '西', '北'][r.wind - 27]}
-          {r.dealer + 1}局
-        </div>
-        <div className="center__wall" aria-label={`山の残り ${view.wallRemaining}枚`}>
-          残 <b>{view.wallRemaining}</b>
-        </div>
-        <div className="center__sticks">
-          <span title="本場">◆{r.honba}</span>
-          <span title="供託">┃{r.kyoutaku}</span>
+        <div className="board__center">
+          <div className="center__round">
+            {['東', '南', '西', '北'][r.wind - 27]}
+            {r.dealer + 1}局
+          </div>
+          <div className="center__wall" aria-label={`山の残り ${view.wallRemaining}枚`}>
+            残 <b>{view.wallRemaining}</b>
+          </div>
+          <div className="center__sticks">
+            <span title="本場">◆{r.honba}</span>
+            <span title="供託">┃{r.kyoutaku}</span>
+          </div>
         </div>
       </div>
 
@@ -94,6 +99,7 @@ function River({ river, last }: { river: RiverTile[]; last: boolean }) {
       {river.map((rt, i) => (
         <Tile
           key={rt.tile.id}
+          order={i}
           tile={rt.tile}
           size="river"
           sideways={rt.riichi}

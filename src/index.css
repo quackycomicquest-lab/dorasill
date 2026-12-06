@@ -28,6 +28,8 @@
   --felt-2: #d6d9d2;
   --tile-back: #f5c842; /* 牌の裏：アヒルイエロー */
   --tile-back-edge: #c99a1c;
+  /* 牌の胴体（表の面と裏の色の層の間。傾けた卓で厚みとして見える） */
+  --tile-side: #ebe5d5;
   --glow: #20251f; /* 手番・選択中：インクブラック */
   --win: var(--ng);
   --call: var(--accent-soft);
@@ -467,6 +469,11 @@ button {
     0 0 0 0.3cqw var(--line-strong),
     0 1cqw 3cqw rgb(32 37 31 / 0.1);
   overflow: hidden;
+}
+.board__scene {
+  position: absolute;
+  inset: 0;
+  container-type: size;
 }
 .board__felt {
   position: absolute;
@@ -2112,14 +2119,14 @@ html.phone-land {
   /* 卓を置ける範囲：左端から右の列の手前まで */
   --area-l: calc(var(--safe-l) + 4px);
   --area-w: calc(var(--app-w) - var(--area-l) - var(--side-w) - var(--safe-r) - 16px);
-  /* 卓の下端（手牌の上半分に重ねる） */
-  --board-bottom: calc(var(--hand-h) * 0.45);
   /*
-   * 卓は奥へ 30度傾ける（下端を軸に回し、奥行きは卓の一辺の 2.2倍の距離から見る）。
-   * 傾けると見かけの高さは一辺の 0.706倍、奥の辺の幅は 0.815倍になるので、そのぶん一辺を大きくできる
+   * 卓の上の物（河・中央パネル・他家の手牌）は、中心を軸に奥へ 52度傾け、一辺の 2倍の距離から見る（雀魂に近い角度）。
+   * このとき、対面の立てた手牌の上端は中心から一辺の 0.29倍だけ上に、自分の河の3段目の途中（中心から 0.35）は
+   * 0.25倍だけ下に見える。この 0.54倍が「画面の上端から手牌の上端まで」に収まり、
+   * 左右の他家の手牌（中心から ±0.45）が卓を置ける範囲に収まる大きさにする（3段目の下半分から先は手牌の後ろに隠れてよい）
    */
-  --tilt: 30deg;
-  --board-s: min(var(--area-w), calc((var(--app-h) - var(--board-bottom) - 6px) / 0.706));
+  --tilt: 52deg;
+  --scene-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.54), calc(var(--area-w) / 0.88));
 }
 html.phone-rotated {
   --safe-l: env(safe-area-inset-top, 0px);
@@ -2220,7 +2227,10 @@ html.phone-land .save-error {
   max-width: calc(var(--app-w) * 0.50);
 }
 
-/* 卓：右の列の左側に、手牌の上半分に下端を重ねて置き、奥へ傾ける */
+/* 卓：床（フェルト）は画面いっぱいに敷き、卓の板の縁は描かない */
+html.phone-land .game {
+  background: radial-gradient(ellipse 70% 80% at 38% 42%, var(--felt) 0%, var(--felt-2) 100%);
+}
 html.phone-land .table-area {
   position: absolute;
   inset: 0;
@@ -2228,19 +2238,173 @@ html.phone-land .table-area {
   padding: 0;
   overflow: visible;
 }
+/* 名札を置く枠：右の列の左側、手牌の上まで（傾けない） */
 html.phone-land .board {
-  --S: var(--board-s);
+  --S: auto;
   position: absolute;
-  bottom: var(--board-bottom);
-  left: calc(var(--area-l) + (var(--area-w) - var(--board-s)) / 2);
-  transform-origin: 50% 100%;
-  transform: perspective(calc(var(--board-s) * 2.2)) rotateX(var(--tilt));
+  top: 0;
+  left: var(--area-l);
+  width: var(--area-w);
+  height: calc(var(--app-h) - var(--hand-h));
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+html.phone-land .board__felt {
+  display: none;
+}
+/* 卓の上の物：奥の辺が画面の上端に来るように置いて、奥へ傾ける */
+html.phone-land .board__scene {
+  inset: auto;
+  width: var(--scene-s);
+  height: var(--scene-s);
+  left: calc(50% - var(--scene-s) / 2);
+  top: calc(4px - var(--scene-s) * 0.21);
+  transform: perspective(calc(var(--scene-s) * 2)) rotateX(var(--tilt));
+  transform-style: preserve-3d;
+}
+html.phone-land .board__layer,
+html.phone-land .board__edge {
+  transform-style: preserve-3d;
 }
 
-/* 卓の下端は手牌に隠れるので、下側の2人の表示を上げる */
-html.phone-land .player-plate--0,
+/* 河：牌を大きくし、中央に寄せる（6枚の幅の半分＝中心からの距離） */
+html.phone-land .tile--river {
+  --tw: 5.4cqw;
+}
+html.phone-land .river {
+  top: calc(50% + 17.5cqw);
+  width: calc(6 * 5.4cqw + 5 * 0.2cqw + 1.6cqw);
+}
+html.phone-land .board__center {
+  width: 28cqw;
+  height: 28cqw;
+}
+html.phone-land .center-side {
+  top: calc(50% + 14cqw - 5cqw);
+}
+html.phone-land .riichi-stick {
+  top: calc(50% + 15.75cqw - 5.5cqw);
+}
+
+/*
+ * 牌の厚み：画面の手前側に、白い胴体と裏の色の層を描く。
+ * 席ごとに層を回しているので、「画面の手前」がその層の中でどちら向きかを --tx・--ty で持つ
+ */
+html.phone-land .board__layer--0 {
+  --tx: 0;
+  --ty: 1;
+}
+html.phone-land .board__layer--1 {
+  --tx: -1;
+  --ty: 0;
+}
+html.phone-land .board__layer--2 {
+  --tx: 0;
+  --ty: -1;
+}
+html.phone-land .board__layer--3 {
+  --tx: 1;
+  --ty: 0;
+}
+html.phone-land .board__scene .tile {
+  --dx: var(--tx);
+  --dy: var(--ty);
+  border-radius: calc(var(--tw) * 0.12);
+  box-shadow:
+    calc(var(--dx) * var(--tw) * 0.12) calc(var(--dy) * var(--tw) * 0.12) 0 var(--tile-side),
+    calc(var(--dx) * var(--tw) * 0.26) calc(var(--dy) * var(--tw) * 0.26) 0 var(--tile-back),
+    calc(var(--dx) * var(--tw) * 0.3) calc(var(--dy) * var(--tw) * 0.34) calc(var(--tw) * 0.2) rgb(32 37 31 / 0.35);
+}
+/* 横向きの牌（立直宣言牌・鳴いた牌）は、牌ごと90度回っているので向きを戻す */
+html.phone-land .board__scene .tile.is-sideways {
+  --dx: var(--ty);
+  --dy: calc(var(--tx) * -1);
+}
+html.phone-land .board__scene .tile__img {
+  filter: none;
+  border-radius: inherit;
+}
+/* 下家・対面の河は、後に切った牌ほど奥に来るので、先に切った牌を上に重ねる（厚みが手前の牌に乗らないように） */
+html.phone-land .board__layer--1 .river .tile,
+html.phone-land .board__layer--2 .river .tile {
+  position: relative;
+  z-index: calc(100 - var(--i, 0));
+}
+
+/* 他家の手牌：卓の縁に立てる（裏向きの牌の列が、卓から起き上がって見える） */
+html.phone-land .tile--mini {
+  --tw: 3cqw;
+}
+html.phone-land .board__edge {
+  bottom: 5cqw;
+}
+html.phone-land .opp-hand {
+  transform-origin: 50% 100%;
+  transform: rotateX(-72deg);
+}
+/* 左右の他家は真横から見ることになるので、立て方を浅くして手牌の列が見えるようにする */
+html.phone-land .board__layer--1 .opp-hand,
+html.phone-land .board__layer--3 .opp-hand {
+  transform: rotateX(-28deg);
+}
+html.phone-land .opp-hand {
+  gap: 0.35cqw;
+}
+html.phone-land .opp-hand .tile {
+  box-shadow: none;
+  border-radius: calc(var(--tw) * 0.14);
+  background: linear-gradient(to bottom, var(--tile-side) 0 22%, var(--tile-back) 22% 100%);
+}
+
+/* 中央パネル：厚みを付ける */
+html.phone-land .board__center {
+  box-shadow:
+    0 1.2cqw 0 var(--line-strong),
+    0 2cqw 3cqw rgb(32 37 31 / 0.25);
+}
+
+/* 名札：傾けずに置く（自分は手牌の左上、対面は手牌の右、下家と上家は河より上の左右の端） */
+html.phone-land .player-plate {
+  font-size: 11px;
+  padding: 3px 9px 3px 3px;
+  gap: 5px;
+  box-shadow: 0 2px 6px rgb(32 37 31 / 0.15);
+}
+html.phone-land .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+html.phone-land .player-plate--0 {
+  left: 4px;
+  bottom: 6px;
+  top: auto;
+}
 html.phone-land .player-plate--1 {
-  bottom: 9cqw;
+  right: 2px;
+  left: auto;
+  top: 13%;
+  bottom: auto;
+}
+html.phone-land .player-plate--2 {
+  left: calc(50% + var(--scene-s) * 0.2);
+  right: auto;
+  top: 4px;
+  bottom: auto;
+}
+html.phone-land .player-plate--3 {
+  left: 4px;
+  right: auto;
+  top: 13%;
+  bottom: auto;
+}
+/* 自分の手牌にも厚み（下に胴体と裏の色の層） */
+html.phone-land .hand .tile:not(.is-selected) {
+  box-shadow:
+    0 calc(var(--tw) * 0.07) 0 var(--tile-side),
+    0 calc(var(--tw) * 0.15) 0 var(--tile-back),
+    0 calc(var(--tw) * 0.2) calc(var(--tw) * 0.15) rgb(32 37 31 / 0.25);
 }
 
 /* 手牌：画面の下いっぱいに（卓の下端に重ねる） */
@@ -2928,28 +3092,71 @@ html.phone-land .problem__name {
   color: var(--accent-ink);
 }
 
-/* ------------------------------------------------------------------ 配牌の偏差値 */
+/* ------------------------------------------------------------------ 配牌の方針（押し引きの4分類） */
 
+/* 方針ごとの色：全力＝赤、先制＝橙、育てる＝緑、降り気味＝灰（色だけでなく名前でも示す） */
+.stance--push {
+  --stance: var(--ng);
+  --stance-soft: var(--ng-soft);
+}
+.stance--speed {
+  --stance: var(--warn);
+  --stance-soft: var(--warn-soft);
+}
+.stance--build {
+  --stance: var(--ok);
+  --stance-soft: var(--ok-soft);
+}
+.stance--fold {
+  --stance: var(--muted);
+  --stance-soft: var(--bg-2);
+}
 .topbar__haipai {
   margin-left: 8px;
   padding: 0 8px;
   border-radius: 99px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: var(--stance-soft);
+  color: var(--stance);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .haipai-line {
   margin: 0 0 8px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: var(--accent-soft);
+  border-left: 4px solid var(--stance);
+  background: var(--stance-soft);
   font-size: 0.9rem;
-}
-.luck__numbers {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  flex-direction: column;
+  gap: 2px;
+}
+.haipai-line p {
+  margin: 0;
+  line-height: 1.5;
+}
+.haipai-line b {
+  color: var(--stance);
+}
+.haipai-line__numbers {
   font-variant-numeric: tabular-nums;
+}
+.luck__table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 6px;
+}
+.luck__table th,
+.luck__table td {
+  padding: 3px 14px 3px 0;
+  text-align: left;
+  font-weight: 400;
+}
+.luck__table thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.luck__table tbody th {
+  color: var(--stance);
+  font-weight: 800;
 }

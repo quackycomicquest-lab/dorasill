@@ -5,7 +5,7 @@
  * 評価点は色だけでなく言葉と数値でも示す（仕様 §8-1）。
  */
 import { useState } from 'react'
-import type { HaipaiScore } from '../engine/coach/haipai'
+import { STANCE_HINTS, STANCE_LABELS, type HaipaiScore } from '../engine/coach/haipai'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
 import { kindName } from '../engine/rules/tile'
 import { DECISION_NAMES, pct, scoreGrade, signed } from './labels'
@@ -288,14 +288,18 @@ function balanceTone(n: number): string {
   return n > 0 ? 'balance--plus' : n < 0 ? 'balance--minus' : ''
 }
 
-/** 配牌の偏差値（局の最初の判断のときだけ） */
+/** 配牌の方針（局の最初の判断のときだけ） */
 export function HaipaiLine({ score }: { score: HaipaiScore }) {
   return (
-    <p className="haipai-line">
-      この局の配牌：<b>偏差値 {score.deviation}</b>
-      <span className="muted">
-        （上位{score.top}%・{score.dealer ? '親' : '子'}の配牌と比べて）
-      </span>
-    </p>
+    <div className={`haipai-line stance--${score.stance}`}>
+      <p>
+        この局の配牌：<b>{STANCE_LABELS[score.stance]}</b>
+      </p>
+      <p className="haipai-line__numbers">
+        和了率 <b>{Math.round(score.winRate * 100)}%</b>（{score.fast ? '速い' : '遅い'}）・和了時{' '}
+        <b>{Math.round(score.winValue).toLocaleString()}点</b>（{score.high ? '高い' : '安い'}）
+      </p>
+      <p className="muted">{STANCE_HINTS[score.stance]}</p>
+    </div>
   )
 }
