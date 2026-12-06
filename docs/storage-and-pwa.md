@@ -23,6 +23,7 @@
 ## オフライン対応（PWA）
 
 - `public/manifest.webmanifest`：アプリ名、アイコン（192・512・iPhone用180）、全画面表示
+- アイコン：元は `public/icons/icon.svg`（ファビコンは `public/favicon.svg`）。色はデザインルールに合わせ、アヒルイエローの地に「麻」「雀」「中」の白い牌3枚、インクブラックの影と文字（「中」だけ牌の色の赤。黄色は文字にしない）。PNG はこの SVG から書き出す（2026-12 に深緑の地から変更）
 - `vite.config.ts` の `serviceWorker()`：ビルド時に `dist/sw.js` を生成し、出力される全ファイル（画面・JS・CSS・評価 Worker・アイコン）を事前キャッシュする。ファイルの構成が変わるとキャッシュ名が変わり、古いキャッシュは消える
 - 画面（HTML）はネット優先・つながらなければキャッシュ、JS・CSS・画像はキャッシュ優先
 - 開発サーバー（`npm run dev`）では Service Worker を登録しない
