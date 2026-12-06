@@ -963,6 +963,8 @@ button {
 .modal {
   position: fixed;
   inset: 0;
+  /* 親（iPhone の手牌の段など）がタップを素通りさせていても、ダイアログは必ずタップを受ける */
+  pointer-events: auto;
   background: rgb(32 37 31 / 0.4);
   display: grid;
   place-items: center;
@@ -2105,10 +2107,19 @@ html.phone-land {
   --meld-tw: calc(var(--hand-tw) * 0.7);
   /* 手牌の段の高さ（牌の高さ＋選んだ牌が浮く分） */
   --hand-h: calc(var(--hand-tw) * 1.68 + 4px);
-  /* 卓の一辺：卓の下の 15% に手牌が重なる */
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px));
-  /* 卓の左右の余白 */
-  --gutter: calc((var(--app-w) - var(--board-s)) / 2);
+  /* 右の列（局の情報・AI評価）の幅 */
+  --side-w: clamp(220px, calc(var(--app-w) * 0.3), 300px);
+  /* 卓を置ける範囲：左端から右の列の手前まで */
+  --area-l: calc(var(--safe-l) + 4px);
+  --area-w: calc(var(--app-w) - var(--area-l) - var(--side-w) - var(--safe-r) - 16px);
+  /* 卓の下端（手牌の上半分に重ねる） */
+  --board-bottom: calc(var(--hand-h) * 0.45);
+  /*
+   * 卓は奥へ 30度傾ける（下端を軸に回し、奥行きは卓の一辺の 2.2倍の距離から見る）。
+   * 傾けると見かけの高さは一辺の 0.706倍、奥の辺の幅は 0.815倍になるので、そのぶん一辺を大きくできる
+   */
+  --tilt: 30deg;
+  --board-s: min(var(--area-w), calc((var(--app-h) - var(--board-bottom) - 6px) / 0.706));
 }
 html.phone-rotated {
   --safe-l: env(safe-area-inset-top, 0px);
@@ -2130,16 +2141,18 @@ html.phone-land .game {
   background: var(--bg);
 }
 
-/* 左上：局・供託・残り枚数・ドラ ／ 右上：速さ・終了 */
+/* 右の列の上：局・音・速さ・終了 ／ その下：供託・残り枚数・ドラ・配牌 */
 html.phone-land .topbar {
   position: absolute;
-  inset: 0 0 auto 0;
+  top: 6px;
+  right: calc(var(--safe-r) + 8px);
+  width: var(--side-w);
   z-index: 16;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: start;
-  gap: 4px 6px;
-  padding: 6px calc(var(--safe-r) + 8px) 0 calc(var(--safe-l) + 8px);
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
   background: transparent;
   border: none;
   pointer-events: none;
@@ -2154,18 +2167,18 @@ html.phone-land .topbar__round {
   grid-column: 1;
   grid-row: 1;
   justify-self: start;
-  padding: 2px 10px;
+  white-space: nowrap;
+  padding: 3px 7px;
   border-radius: 8px;
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
 }
 html.phone-land .topbar__info {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 2;
-  justify-self: start;
+  justify-self: stretch;
   flex-wrap: wrap;
-  max-width: calc(var(--gutter) - var(--safe-l) - 14px);
   padding: 3px 8px;
   border-radius: 8px;
   background: rgb(255 255 255 / 0.92);
@@ -2177,19 +2190,18 @@ html.phone-land .topbar .tile--mini {
 html.phone-land .topbar > .btn {
   grid-row: 1;
   min-height: 30px;
-  padding: 2px 12px;
-  font-size: 0.78rem;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  white-space: nowrap;
   margin-left: 0;
   background: var(--panel);
 }
-/* 音の切り替えは左上（局の情報の下）。右上は卓と重なりやすいので速さ・終了だけにする */
 html.phone-land .topbar > .btn.topbar__sound {
-  grid-column: 1;
-  grid-row: 3;
-  justify-self: start;
-  padding-inline: 10px;
+  grid-column: 2;
+  padding-inline: 7px;
 }
-html.phone-land .topbar__sound-text {
+html.phone-land .topbar__sound-text,
+html.phone-land .topbar__speed-label {
   display: none;
 }
 html.phone-land .topbar__speed {
@@ -2208,7 +2220,7 @@ html.phone-land .save-error {
   max-width: calc(var(--app-w) * 0.50);
 }
 
-/* 卓：画面の上から、左右の中央に */
+/* 卓：右の列の左側に、手牌の上半分に下端を重ねて置き、奥へ傾ける */
 html.phone-land .table-area {
   position: absolute;
   inset: 0;
@@ -2219,15 +2231,16 @@ html.phone-land .table-area {
 html.phone-land .board {
   --S: var(--board-s);
   position: absolute;
-  top: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: var(--board-bottom);
+  left: calc(var(--area-l) + (var(--area-w) - var(--board-s)) / 2);
+  transform-origin: 50% 100%;
+  transform: perspective(calc(var(--board-s) * 2.2)) rotateX(var(--tilt));
 }
 
 /* 卓の下端は手牌に隠れるので、下側の2人の表示を上げる */
 html.phone-land .player-plate--0,
 html.phone-land .player-plate--1 {
-  bottom: 16cqw;
+  bottom: 9cqw;
 }
 
 /* 手牌：画面の下いっぱいに（卓の下端に重ねる） */
@@ -2268,7 +2281,7 @@ html.phone-land .my-melds .melds {
 html.phone-land .action-bar {
   position: absolute;
   left: calc(var(--safe-l) + 10px);
-  right: calc(var(--safe-r) + 12px);
+  right: calc(var(--safe-r) + var(--side-w) + 16px);
   bottom: calc(var(--hand-h) + 4px);
   width: auto;
   min-height: 0;
@@ -2278,22 +2291,27 @@ html.phone-land .action-bar {
   pointer-events: none;
 }
 html.phone-land .action-bar__status {
-  max-width: calc(var(--gutter) - var(--safe-l) - 16px);
+  max-width: calc(var(--app-w) * 0.22);
   padding: 3px 8px;
   border-radius: 8px;
   background: rgb(255 255 255 / 0.92);
   font-size: 0.7rem;
   line-height: 1.35;
 }
-html.phone-land .action-bar__status:empty {
+html.phone-land .action-bar__status:empty,
+html.phone-land .action-bar__status.is-routine {
   display: none;
 }
 html.phone-land .action-bar__buttons {
   justify-content: flex-end;
   flex-wrap: wrap-reverse;
   gap: 6px;
-  max-width: calc(var(--app-w) * 0.60);
+  max-width: calc(var(--area-w) * 0.75);
   pointer-events: auto;
+}
+/* 確認ダイアログを開いている間は、手牌の段を右の列や上の表示より前に出す */
+html.phone-land .controls:has(.modal) {
+  z-index: 60;
 }
 html.phone-land .action-bar .btn {
   min-width: 78px;
@@ -2303,27 +2321,23 @@ html.phone-land .action-bar .btn {
   letter-spacing: 0.08em;
 }
 
-/* AI評価：右上の小さなカード。開くと右側に大きく出す */
+/* AI評価：右の列に常に出す（局の情報の下から手牌の上まで）。見出しを押すと畳める */
 html.phone-land .side {
   position: absolute;
-  top: 42px;
+  top: 68px;
   right: calc(var(--safe-r) + 8px);
-  width: max(170px, min(300px, calc(var(--gutter) - var(--safe-r) - 14px)));
-  max-height: calc(var(--app-h) - 42px - var(--hand-h) - 64px);
+  width: var(--side-w);
+  max-height: calc(var(--app-h) - 68px - var(--hand-h) - 6px);
   z-index: 14;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.97);
-  box-shadow: 0 6px 18px rgb(32 37 31 / 0.15);
+  background: var(--panel);
+  box-shadow: 0 4px 14px rgb(32 37 31 / 0.1);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 html.phone-land .side:has(.eval:not(.is-collapsed)) {
-  top: 6px;
-  width: min(460px, calc(var(--app-w) - var(--safe-r) - var(--safe-l) - 16px), calc(var(--app-w) * 0.62));
-  /* 開いていても手牌は隠さない（読みながら打てるように） */
-  max-height: calc(var(--app-h) - var(--hand-h) - 10px);
-  z-index: 30;
+  height: calc(var(--app-h) - 68px - var(--hand-h) - 6px);
 }
 html.phone-land .eval__handle {
   cursor: pointer;
@@ -2353,7 +2367,40 @@ html.phone-land .eval.is-collapsed .eval__handle {
   border-bottom: none;
 }
 html.phone-land .eval__body {
-  padding: 10px 12px 16px;
+  padding: 8px 10px 14px;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+/* 右の列は幅が狭いので、評価の中身を詰める */
+html.phone-land .eval__handle .eval__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+html.phone-land .eval__score-row {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+html.phone-land .eval__headline {
+  min-width: 0;
+}
+html.phone-land .score {
+  min-width: 0;
+}
+html.phone-land .score__value {
+  font-size: 1.8rem;
+}
+html.phone-land .eval__headline,
+html.phone-land .notes,
+html.phone-land .haipai-line {
+  font-size: 0.8rem;
+}
+html.phone-land .grade {
+  font-size: 0.95rem;
+}
+html.phone-land .eval__detail {
+  gap: 8px;
 }
 
 /* 結果・点数計算テスト：高さが足りないので詰める */

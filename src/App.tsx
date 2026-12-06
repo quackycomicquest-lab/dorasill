@@ -62,6 +62,8 @@ export default function App() {
         onSpeedChange={(aiSpeed) => update({ aiSpeed })}
         sound={settings.sound ?? 'all'}
         onSoundChange={(sound) => update({ sound })}
+        evalFolded={settings.evalFolded ?? false}
+        onEvalFoldedChange={(evalFolded) => update({ evalFolded })}
         onQuit={() => setScreen('title')}
       />
     )

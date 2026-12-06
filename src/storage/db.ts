@@ -27,6 +27,8 @@ export interface StoredSettings {
   scoreQuiz?: boolean
   /** 効果音と発声（古い保存データには無いので省略可。既定は「効果音＋発声」） */
   sound?: 'all' | 'se' | 'off'
+  /** iPhone の横画面で AI評価を畳んでいるか（古い保存データには無いので省略可。既定は「常に表示」） */
+  evalFolded?: boolean
 }
 
 /** 「要検証」の理由 */

@@ -1,7 +1,8 @@
 /**
  * 対局画面（仕様 §2-2, §8-2）
  * Mac：横長の卓＋右側に評価パネル
- * iPhone：横画面で、卓を中央・手牌を下いっぱい・操作ボタンを手牌の右上・AI評価を右上に置く（雀魂のスマートフォン版と同じ配置）。
+ * iPhone：横画面で、手牌を下いっぱい、右側の列に局の情報とAI評価（常に表示。見出しを押すと畳める）、
+ *         その左に卓を奥へ傾けて大きく置く。操作ボタンは手牌の右上。
  *         縦持ちでも画面ごと回して横画面にする（src/viewport.ts）
  * 縦長の画面・幅の狭いウィンドウ：縦長の卓＋下部に折りたためる評価パネル
  */
@@ -23,6 +24,8 @@ export function GameScreen({
   onSpeedChange,
   sound,
   onSoundChange,
+  evalFolded,
+  onEvalFoldedChange,
   onQuit,
 }: {
   handle: GameHandle
@@ -30,15 +33,21 @@ export function GameScreen({
   onSpeedChange: (s: GameSettings['aiSpeed']) => void
   sound: SoundSetting
   onSoundChange: (s: SoundSetting) => void
+  /** iPhone の横画面で AI評価を畳んでいるか（設定に保存する） */
+  evalFolded: boolean
+  onEvalFoldedChange: (folded: boolean) => void
   onQuit: () => void
 }) {
   const { game, view, players, evals, act, start, saveError, quizEnabled, recordQuiz, quizLog } = handle
-  // iPhone の下部パネル：開いた場面（uiKey）の間だけ開く。自分が判断する場面になったら自動で閉じて手牌を見せる
+  // 縦長の画面の下部パネル：開いた場面（uiKey）の間だけ開く。自分が判断する場面になったら自動で閉じて手牌を見せる
+  // （iPhone の横画面では右の列に常に出し、畳むかどうかは設定に保存する）
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   if (!game || !view) return null
   const ph = game.phase
   const activeSeat = ph.type === 'turn' ? ph.seat : ph.type === 'response' ? ph.actor : null
   const r = view.round
+  // iPhone の横画面か（src/viewport.ts が html に付ける印。画面を回すと次の描き直しで反映される）
+  const phoneLand = document.documentElement.classList.contains('phone-land')
   // この局の配牌の偏差値（最初の打牌の評価が届いたら出る）
   const haipai = evals.find((e) => e.roundIndex === view.roundIndex && e.haipai)?.haipai ?? null
   // 自分が判断する場面ごとに操作部品を作り直す（AIの行動では作り直さない）
@@ -90,7 +99,8 @@ export function GameScreen({
             onSpeedChange(AI_SPEED_LABELS[(i + 1) % AI_SPEED_LABELS.length][0])
           }}
         >
-          速さ：{AI_SPEED_LABELS.find(([v]) => v === aiSpeed)?.[1] ?? '普通'}
+          <span className="topbar__speed-label">速さ：</span>
+          {AI_SPEED_LABELS.find(([v]) => v === aiSpeed)?.[1] ?? '普通'}
         </button>
         <button
           type="button"
@@ -117,8 +127,10 @@ export function GameScreen({
         <EvaluationPanel
           evals={evals}
           players={players}
-          collapsed={expandedKey !== uiKey}
-          onToggle={() => setExpandedKey(expandedKey === uiKey ? null : uiKey)}
+          collapsed={phoneLand ? evalFolded : expandedKey !== uiKey}
+          onToggle={() =>
+            phoneLand ? onEvalFoldedChange(!evalFolded) : setExpandedKey(expandedKey === uiKey ? null : uiKey)
+          }
         />
       </aside>
 

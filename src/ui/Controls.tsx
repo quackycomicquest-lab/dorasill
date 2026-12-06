@@ -170,18 +170,25 @@ export function Controls({ view, players, activeSeat, onAct }: Props) {
   if (pass) buttons.push({ key: 'pass', label: 'スキップ', tone: 'plain', onClick: () => onAct(pass) })
 
   let status = ''
+  // いつもの案内（切る牌の選び方・誰の手番か）。iPhone の横画面では卓に重なるので出さない
+  let routine = false
   const autoDiscard = myTurn && acts.length === 1 && view.players[view.seat].riichi
   if (autoDiscard) status = '立直中：自動でツモ切りします'
   else if (riichiMode) status = '立直する牌を選んでください'
-  else if (myTurn) status = coarse ? '切る牌をタップ（もう一度タップで確定）' : '切る牌をクリック（←→で選択・Enterで確定）'
-  else if (pass) status = `${players[view.lastDiscard?.seat ?? 0].name}の打牌に応答できます`
-  else if (activeSeat !== null && activeSeat !== view.seat) status = `${players[activeSeat].name}の手番`
+  else if (myTurn) {
+    status = coarse ? '切る牌をタップ（もう一度タップで確定）' : '切る牌をクリック（←→で選択・Enterで確定）'
+    routine = true
+  } else if (pass) status = `${players[view.lastDiscard?.seat ?? 0].name}の打牌に応答できます`
+  else if (activeSeat !== null && activeSeat !== view.seat) {
+    status = `${players[activeSeat].name}の手番`
+    routine = true
+  }
 
   const me = view.players[view.seat]
   return (
     <div className="controls">
       <div className="action-bar">
-        <span className="action-bar__status" aria-live="polite">
+        <span className={`action-bar__status ${routine ? 'is-routine' : ''}`} aria-live="polite">
           {status}
         </span>
         <div className="action-bar__buttons">
