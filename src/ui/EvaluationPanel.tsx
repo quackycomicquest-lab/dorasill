@@ -6,9 +6,10 @@
  */
 import { useState } from 'react'
 import { STANCE_HINTS, STANCE_LABELS, type HaipaiScore } from '../engine/coach/haipai'
+import { opportunityLoss, type OpportunityLoss } from '../engine/coach/opportunityLoss'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
 import { kindName } from '../engine/rules/tile'
-import { DECISION_NAMES, pct, scoreGrade, signed } from './labels'
+import { DECISION_NAMES, pct, scoreGrade } from './labels'
 import type { EvalEntry, PlayerInfo } from './useGame'
 
 interface Props {
@@ -27,6 +28,12 @@ export function EvaluationPanel({ evals, players, collapsed, onToggle }: Props) 
   const pickedId = pick && pick.latestAtPick === latest?.decisionId ? pick.id : null
   const entry = evals.find((e) => e.decisionId === pickedId) ?? latest
   const ev = entry?.evaluation ?? null
+  // 機会損失の累計：対局の最初から、表示している判断までの「最善との差」を足したもの
+  const totals = entry
+    ? opportunityLoss(
+        evals.slice(0, evals.indexOf(entry) + 1).map((e) => ({ roundIndex: e.roundIndex, loss: e.evaluation?.loss ?? null })),
+      )
+    : undefined
 
   return (
     <section className={`eval ${collapsed ? 'is-collapsed' : ''}`} aria-label="AI評価">
@@ -43,7 +50,7 @@ export function EvaluationPanel({ evals, players, collapsed, onToggle }: Props) 
         {entry && !ev && !entry.error && <p className="eval__pending">「{entry.label}」を評価しています…</p>}
         {entry?.error && <p className="eval__error">評価できませんでした：{entry.error}</p>}
         {entry?.haipai && <HaipaiLine score={entry.haipai} />}
-        {ev && <EvaluationDetail ev={ev} label={entry.label} players={players} level={level} setLevel={setLevel} />}
+        {ev && <EvaluationDetail ev={ev} label={entry.label} players={players} level={level} setLevel={setLevel} totals={totals} />}
 
         {evals.length > 1 && (
           <div className="eval__history" aria-label="これまでの判断">
@@ -89,12 +96,15 @@ export function EvaluationDetail({
   players,
   level,
   setLevel,
+  totals,
 }: {
   ev: Evaluation
   label: string
   players: PlayerInfo[]
   level: 1 | 2 | 3
   setLevel: (l: 1 | 2 | 3) => void
+  /** 対局中だけ：機会損失の累計（この局・この半荘） */
+  totals?: OpportunityLoss
 }) {
   if (ev.status === 'unavailable' || ev.score == null) {
     return <p className="eval__empty">評価不能：{ev.statusReason}</p>
@@ -123,15 +133,11 @@ export function EvaluationDetail({
             判断損失 {ev.loss === 0 ? 'なし' : `−${ev.loss}点`}
             {ev.loss !== 0 && <span className="muted">（誤差 ±{ev.lossStdError}点）</span>}
           </div>
-          {/* 局収支：この局が終わるまでの点数の増減の期待値（和了・放銃・聴牌料・立直棒を含む） */}
-          <div className="eval__balance" title="この判断からこの局の終わりまでの、点数の増減の見込み（和了・放銃・流局時の聴牌料・立直棒を含む）">
-            局収支の見込み　最善 <b className={balanceTone(best.ev)}>{pts(best.ev)}</b>
-            {chosen !== best && chosen.label !== best.label && (
-              <>
-                {' '}／ あなた <b className={balanceTone(chosen.ev)}>{pts(chosen.ev)}</b>
-              </>
-            )}
-          </div>
+          {totals && (
+            <div className="eval__total" title="判断ごとの「最善の選択との差」だけを足したもの。和了・放銃による点数の増減は入らない">
+              機会損失の累計　この局 <b>{minus(totals.round)}</b> ／ この半荘 <b>{minus(totals.game)}</b>
+            </div>
+          )}
         </div>
       </div>
       {ev.analysis.riichi && <RiichiLine r={ev.analysis.riichi} />}
@@ -158,7 +164,7 @@ export function EvaluationDetail({
         ))}
       </div>
 
-      {level === 2 && <Level2 chosen={chosen} best={best} candidates={ev.candidates} />}
+      {level === 2 && <Level2 chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />}
       {level === 3 && <Level3 ev={ev} players={players} />}
 
       <p className="eval__meta">
@@ -173,9 +179,7 @@ function RiichiLine({ r }: { r: NonNullable<Evaluation['analysis']['riichi']> })
   return (
     <div className={`riichi-line ${ok ? 'is-ok' : 'is-ng'}`}>
       <span className="riichi-line__title">立直判断</span>
-      <span>
-        立直 <b>{r.riichiEv}点</b> ／ ダマ <b>{r.damaEv}点</b>
-      </span>
+      <span>{riichiGap(r)}</span>
       <span>
         おすすめ：{r.recommended === 'riichi' ? '立直' : 'ダマ'}
         {ok ? '（一致）' : `（あなたは${r.chosen === 'riichi' ? '立直' : 'ダマ'}）`}
@@ -184,7 +188,17 @@ function RiichiLine({ r }: { r: NonNullable<Evaluation['analysis']['riichi']> })
   )
 }
 
-function Level2({ chosen, best, candidates }: { chosen: CandidateEvaluation; best: CandidateEvaluation; candidates: CandidateEvaluation[] }) {
+function Level2({
+  chosen,
+  best,
+  candidates,
+  loss,
+}: {
+  chosen: CandidateEvaluation
+  best: CandidateEvaluation
+  candidates: CandidateEvaluation[]
+  loss: number
+}) {
   const rows: [string, (c: CandidateEvaluation) => string][] = [
     ['シャンテン数', (c) => (c.shanten === 0 ? '聴牌' : `${c.shanten}向聴`)],
     ['受け入れ枚数', (c) => `${c.ukeire}枚`],
@@ -193,7 +207,7 @@ function Level2({ chosen, best, candidates }: { chosen: CandidateEvaluation; bes
     ['和了時の平均点', (c) => (c.winValue ? `${c.winValue.toLocaleString()}点` : '—')],
     ['この牌の放銃率', (c) => pct(c.immediateDealIn)],
     ['局の放銃率（推定）', (c) => pct(c.dealInRate)],
-    ['局の収支期待値', (c) => `${c.ev}点`],
+    ['最善との差', (c) => (c.label === best.label ? '—' : minus(loss))],
   ]
   return (
     <div className="level">
@@ -215,12 +229,12 @@ function Level2({ chosen, best, candidates }: { chosen: CandidateEvaluation; bes
           ))}
         </tbody>
       </table>
-      <h4 className="level__title">全候補（期待値の高い順）</h4>
+      <h4 className="level__title">全候補（最善に近い順）</h4>
       <table className="candidates">
         <thead>
           <tr>
             <th>候補</th>
-            <th>期待値</th>
+            <th>最善との差</th>
             <th>和了率</th>
             <th>放銃率</th>
             <th>向聴</th>
@@ -231,7 +245,7 @@ function Level2({ chosen, best, candidates }: { chosen: CandidateEvaluation; bes
           {candidates.map((c) => (
             <tr key={c.label} className={c.label === chosen.label ? 'is-chosen' : c.label === best.label ? 'is-best' : ''}>
               <td>{c.label}</td>
-              <td>{c.ev}</td>
+              <td>{c.label === best.label ? '最善' : minus(Math.max(0, best.ev - c.ev))}</td>
               <td>{pct(c.winRate)}</td>
               <td>{pct(c.dealInRate)}</td>
               <td>{c.shanten}</td>
@@ -267,25 +281,24 @@ function Level3({ ev, players }: { ev: Evaluation; players: PlayerInfo[] }) {
       <dt>立直判断</dt>
       <dd>
         {ev.analysis.riichi
-          ? `${ev.analysis.riichi.tile}切りで 立直 ${ev.analysis.riichi.riichiEv}点 ／ ダマ ${ev.analysis.riichi.damaEv}点（おすすめ：${ev.analysis.riichi.recommended === 'riichi' ? '立直' : 'ダマ'}）`
+          ? `${ev.analysis.riichi.tile}切りで ${riichiGap(ev.analysis.riichi)}`
           : '—（この判断では立直を選べませんでした）'}
-      </dd>
-      <dt>局面全体の期待値</dt>
-      <dd>
-        最善 {ev.best!.ev}点 ／ あなた {ev.chosen!.ev}点
       </dd>
     </dl>
   )
 }
 
-/** 局収支の表示（+1,234点 / −560点） */
-function pts(n: number): string {
+/** 最善との差の表示（−1,234点。差がなければ 0点） */
+function minus(n: number): string {
   const r = Math.round(n)
-  return r === 0 ? '±0点' : `${signed(r).replace('-', '−').replace(/\d+/, (d) => Number(d).toLocaleString())}点`
+  return r === 0 ? '0点' : `−${r.toLocaleString()}点`
 }
 
-function balanceTone(n: number): string {
-  return n > 0 ? 'balance--plus' : n < 0 ? 'balance--minus' : ''
+/** 立直とダマの差（例：立直の方が 820点 上） */
+function riichiGap(r: NonNullable<Evaluation['analysis']['riichi']>): string {
+  const gap = Math.abs(r.riichiEv - r.damaEv)
+  const better = r.riichiEv >= r.damaEv ? '立直' : 'ダマ'
+  return gap === 0 ? '立直とダマの差なし' : `${better}の方が ${gap.toLocaleString()}点 上`
 }
 
 /** 配牌の方針（局の最初の判断のときだけ） */

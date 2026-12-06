@@ -425,7 +425,7 @@ export function GameResultModal({
             <h3>あなたの振り返り</h3>
             {avg !== null && (
               <p>
-                評価した判断 {scored.length}回 ／ 平均 <b>{avg.toFixed(1)}点</b> ／ 判断損失の合計 {totalLoss.toLocaleString()}点
+                評価した判断 {scored.length}回 ／ 平均 <b>{avg.toFixed(1)}点</b> ／ 機会損失の累計 −{totalLoss.toLocaleString()}点
                 （好判断 {scored.filter((e) => e.evaluation!.score! >= 90).length}回・要復習{' '}
                 {scored.filter((e) => e.evaluation!.score! < 50).length}回）
               </p>

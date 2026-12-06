@@ -125,7 +125,7 @@ function GameReview({
         )}
         <p>
           評価した判断 {game.summary.evaluated}回 ／ 平均{' '}
-          <b>{game.summary.averageScore != null ? `${game.summary.averageScore.toFixed(1)}点` : '—'}</b> ／ 判断損失の合計{' '}
+          <b>{game.summary.averageScore != null ? `${game.summary.averageScore.toFixed(1)}点` : '—'}</b> ／ 機会損失の累計 −
           {game.summary.totalLoss.toLocaleString()}点
         </p>
         <label className="toggle">

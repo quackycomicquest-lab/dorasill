@@ -2466,19 +2466,13 @@ html.phone-land .score-limits {
   }
 }
 
-/* 局収支の見込み */
-.eval__balance {
+/* 機会損失の累計 */
+.eval__total {
   font-size: 0.85rem;
   color: var(--muted);
 }
-.eval__balance b {
+.eval__total b {
   font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-.eval__balance .balance--plus {
-  color: var(--great);
-}
-.eval__balance .balance--minus {
   color: var(--poor);
 }
 
