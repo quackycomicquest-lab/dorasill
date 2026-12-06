@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
-import { PERSONALITIES, PERSONALITY_IDS } from './engine/ai/profile'
 import { latestUnfinishedGame, listEvaluations, type GameRecord } from './storage/db'
 import { AnalysisScreen, type ReviewRequest } from './ui/AnalysisScreen'
 import { GameScreen } from './ui/GameScreen'
 import { HistoryScreen } from './ui/HistoryScreen'
 import { ReviewScreen } from './ui/ReviewScreen'
-import { SOUND_LABELS, unlockAudio } from './ui/sound'
+import { SettingsScreen } from './ui/SettingsScreen'
+import { unlockAudio } from './ui/sound'
 import { AI_SPEED_LABELS, useGame, type GameSettings } from './ui/useGame'
 
 const STORAGE_KEY = 'mahjong-analyst:settings'
+const STRENGTH_LABELS: Record<GameSettings['strength'], string> = { 1: '初級', 2: '中級', 3: '上級' }
 
 function loadSettings(): GameSettings {
   const fallback: GameSettings = { length: 'hanchan', strength: 2, evalMode: 'auto', aiSpeed: 'normal' }
@@ -22,7 +23,7 @@ function loadSettings(): GameSettings {
 
 export default function App() {
   const [settings, setSettings] = useState<GameSettings>(loadSettings)
-  const [screen, setScreen] = useState<'title' | 'game' | 'history' | 'analysis' | 'review'>('title')
+  const [screen, setScreen] = useState<'title' | 'settings' | 'game' | 'history' | 'analysis' | 'review'>('title')
   const [reviewRequest, setReviewRequest] = useState<ReviewRequest>({ mode: 'due' })
   const [unfinished, setUnfinished] = useState<GameRecord | null>(null)
   const handle = useGame(settings)
@@ -79,144 +80,59 @@ export default function App() {
   }
   if (screen === 'review') return <ReviewScreen request={reviewRequest} onExit={() => setScreen('analysis')} />
 
+  if (screen === 'settings') {
+    return <SettingsScreen settings={settings} onChange={update} onBack={() => setScreen('title')} />
+  }
+
+  const speedLabel = AI_SPEED_LABELS.find(([v]) => v === settings.aiSpeed)?.[1] ?? '普通'
+  const summary = [
+    settings.length === 'tonpuu' ? '東風戦' : '東南戦',
+    `相手 ${STRENGTH_LABELS[settings.strength]}`,
+    `速さ ${speedLabel}`,
+  ].join('・')
+
   return (
     <div className="title">
       <div className="title__card">
-        <h1 className="title__brand">MAHJONG ANALYST</h1>
-        <p className="title__tagline">Think. Play. Improve.</p>
-        <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
+        <div className="title__intro">
+          <h1 className="title__brand">MAHJONG ANALYST</h1>
+          <p className="title__tagline">Think. Play. Improve.</p>
+          <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
+        </div>
 
-        <div className="title__columns">
-          <div className="title__settings">
-            <fieldset className="field">
-              <legend>対局形式</legend>
-              <Segmented
-                value={settings.length}
-                options={[
-                  ['tonpuu', '東風戦'],
-                  ['hanchan', '東南戦'],
-                ]}
-                onChange={(v) => update({ length: v as GameSettings['length'] })}
-              />
-            </fieldset>
-            <fieldset className="field">
-              <legend>AIの強さ</legend>
-              <Segmented
-                value={String(settings.strength)}
-                options={[
-                  ['1', '初級'],
-                  ['2', '中級'],
-                  ['3', '上級'],
-                ]}
-                onChange={(v) => update({ strength: Number(v) as GameSettings['strength'] })}
-              />
-            </fieldset>
-            <fieldset className="field">
-              <legend>評価の精度</legend>
-              <Segmented
-                value={settings.evalMode}
-                options={[
-                  ['auto', '端末に合わせる'],
-                  ['full', '高精度'],
-                  ['light', '軽量'],
-                ]}
-                onChange={(v) => update({ evalMode: v as GameSettings['evalMode'] })}
-              />
-            </fieldset>
-
-            <fieldset className="field">
-              <legend>和了時の点数計算テスト</legend>
-              <Segmented
-                value={settings.scoreQuiz === false ? 'off' : 'on'}
-                options={[
-                  ['on', '出す'],
-                  ['off', '出さない'],
-                ]}
-                onChange={(v) => update({ scoreQuiz: v === 'on' })}
-              />
-            </fieldset>
-            <fieldset className="field">
-              <legend>AIの打牌の速さ</legend>
-              <Segmented
-                value={settings.aiSpeed}
-                options={AI_SPEED_LABELS}
-                onChange={(v) => update({ aiSpeed: v as GameSettings['aiSpeed'] })}
-              />
-            </fieldset>
-            <fieldset className="field">
-              <legend>打牌音・発声（リーチ・ポンなど）</legend>
-              <Segmented
-                value={settings.sound ?? 'all'}
-                options={SOUND_LABELS}
-                onChange={(v) => {
-                  unlockAudio()
-                  update({ sound: v as GameSettings['sound'] })
-                }}
-              />
-            </fieldset>
-            <p className="opponents__lead">対戦相手は対局ごとに、次の{PERSONALITY_IDS.length}タイプからランダムに3人（同じタイプが重なることもあります）</p>
-            <ul className="opponents">
-              {PERSONALITY_IDS.map((id) => (
-                <li key={id}>
-                  <b>{PERSONALITIES[id].label}</b>
-                  <span>{PERSONALITIES[id].description}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="title__actions">
-            <button
-              type="button"
-              className="btn btn--riichi btn--large"
-              onClick={() => {
-                handle.start()
-                setScreen('game')
-              }}
-            >
-              対局を始める
+        <div className="title__actions">
+          <button
+            type="button"
+            className="btn btn--riichi btn--large"
+            onClick={() => {
+              handle.start()
+              setScreen('game')
+            }}
+          >
+            対局を始める
+          </button>
+          <button type="button" className="title__summary" onClick={() => setScreen('settings')}>
+            {summary}
+            <span className="title__summary-edit">変更</span>
+          </button>
+          {unfinished && (
+            <button type="button" className="btn btn--call btn--large" onClick={() => resume(unfinished)}>
+              続きから（{unfinished.roundLabel}・{unfinished.settings.length === 'tonpuu' ? '東風戦' : '東南戦'}）
             </button>
-            {unfinished && (
-              <button type="button" className="btn btn--call btn--large" onClick={() => resume(unfinished)}>
-                続きから（{unfinished.roundLabel}・{unfinished.settings.length === 'tonpuu' ? '東風戦' : '東南戦'}）
-              </button>
-            )}
+          )}
+          <div className="title__row">
             <button type="button" className="btn btn--plain btn--large" onClick={() => setScreen('analysis')}>
-              弱点分析・復習問題
+              弱点分析・復習
             </button>
             <button type="button" className="btn btn--plain btn--large" onClick={() => setScreen('history')}>
-              対局履歴・振り返り
+              対局履歴
             </button>
           </div>
+          <button type="button" className="btn btn--ghost btn--large" onClick={() => setScreen('settings')}>
+            ⚙ 設定
+          </button>
         </div>
       </div>
-    </div>
-  )
-}
-
-function Segmented({
-  value,
-  options,
-  onChange,
-}: {
-  value: string
-  options: [string, string][]
-  onChange: (v: string) => void
-}) {
-  return (
-    <div className="segmented" role="radiogroup">
-      {options.map(([v, label]) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={value === v}
-          className="segmented__item"
-          onClick={() => onChange(v)}
-        >
-          {label}
-        </button>
-      ))}
     </div>
   )
 }

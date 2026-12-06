@@ -69,7 +69,7 @@ export function abilities(decisions: ScoredDecision[]): Ability[] {
  * 期間で絞り込む（直近 N 半荘）。gamesNewestFirst は新しい順の対局ID。
  * n が null なら累計。
  */
-export function filterByRecentGames(decisions: ScoredDecision[], gamesNewestFirst: string[], n: number | null): ScoredDecision[] {
+export function filterByRecentGames<T extends ScoredDecision>(decisions: T[], gamesNewestFirst: string[], n: number | null): T[] {
   if (n === null) return decisions
   const ids = new Set(gamesNewestFirst.slice(0, n))
   return decisions.filter((d) => ids.has(d.gameId))

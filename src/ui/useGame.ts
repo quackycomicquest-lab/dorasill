@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAiBot } from '../engine/ai/player'
 import { DEFAULT_OPPONENT_IDS, makeOpponents, randomOpponents, type AiProfile, type PersonalityId } from '../engine/ai/profile'
+import { haipaiOf, type HaipaiScore } from '../engine/coach/haipai'
 import type { Evaluation } from '../engine/evaluator/types'
 import { MahjongGame } from '../engine/game/game'
 import type { Action, Seat } from '../engine/game/types'
@@ -46,13 +47,18 @@ export interface EvalEntry {
   label: string
   evaluation: Evaluation | null
   error: string | null
+  /** この判断が局の最初の自分の番なら、その配牌の偏差値（評価が届いてから計算する。保存はしない） */
+  haipai?: HaipaiScore | null
 }
 
-/** AI の打牌・応答までの間（ミリ秒）。設定「AIの打牌の速さ」で選ぶ */
+/**
+ * AI の打牌・応答までの間（ミリ秒）。設定「相手の打牌の速さ」で選ぶ。
+ * 2026-12 に1段ずつ遅くした（以前の「遅め」を「普通」に。以前の「速い」120ms はなくした）
+ */
 export const AI_DELAYS = {
-  fast: { turn: 120, response: 60 },
-  normal: { turn: 550, response: 250 },
-  slow: { turn: 1200, response: 550 },
+  fast: { turn: 550, response: 250 },
+  normal: { turn: 1200, response: 550 },
+  slow: { turn: 2000, response: 900 },
 } as const
 
 export const AI_SPEED_LABELS: [GameSettings['aiSpeed'], string][] = [
@@ -148,6 +154,7 @@ export function useGame(prefs: GameSettings) {
           label: s.label,
           evaluation: s.evaluation,
           error: null,
+          haipai: haipaiOf(s.snapshot, s.evaluation),
         })),
       )
       bump()
@@ -229,7 +236,8 @@ export function useGame(prefs: GameSettings) {
         const mode = prefs.evalMode === 'auto' ? defaultEvaluationMode() : prefs.evalMode
         requestEvaluation(view, action, mode).then(
           (evaluation) => {
-            setEvals((prev) => prev.map((e) => (e.decisionId === entry.decisionId ? { ...e, evaluation } : e)))
+            const haipai = haipaiOf(view, evaluation)
+            setEvals((prev) => prev.map((e) => (e.decisionId === entry.decisionId ? { ...e, evaluation, haipai } : e)))
             // 局面・打牌・評価を保存（仕様 §3-4）
             saveEvaluation({
               gameId: session.id,

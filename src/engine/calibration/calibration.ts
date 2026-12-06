@@ -56,6 +56,11 @@ export interface CalibrationData {
    * ronRate[門前0／仕掛け1]：当たり牌が切られる割合
    */
   damaTenpai?: { hazardByWall: number[][][]; hazardN?: number[][][]; ronRate: number[]; ronN?: number[]; games?: number }
+  /**
+   * 配牌（最初の自分の番の14枚）の価値の分布（bench/calibrate-haipai.ts）。
+   * 最善の候補の局収支の見込みの分位点 0%, 1%, …, 100%（101個）。評価の精度・親か子かで分ける
+   */
+  haipai?: Record<'full' | 'light', { dealer: number[]; nonDealer: number[] }> & { n?: { dealer: number; nonDealer: number } }
 }
 
 /** 検証用：環境変数 MAHJONG_NO_CALIBRATION=1 なら実測値を使わず既定値だけで動かす（Node 実行時のみ） */

@@ -5,6 +5,7 @@
  * 評価点は色だけでなく言葉と数値でも示す（仕様 §8-1）。
  */
 import { useState } from 'react'
+import type { HaipaiScore } from '../engine/coach/haipai'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
 import { kindName } from '../engine/rules/tile'
 import { DECISION_NAMES, pct, scoreGrade, signed } from './labels'
@@ -41,6 +42,7 @@ export function EvaluationPanel({ evals, players, collapsed, onToggle }: Props) 
         {!entry && <p className="eval__empty">牌を切る・鳴く・見送るなどの判断をすると、その評価がここに表示されます。</p>}
         {entry && !ev && !entry.error && <p className="eval__pending">「{entry.label}」を評価しています…</p>}
         {entry?.error && <p className="eval__error">評価できませんでした：{entry.error}</p>}
+        {entry?.haipai && <HaipaiLine score={entry.haipai} />}
         {ev && <EvaluationDetail ev={ev} label={entry.label} players={players} level={level} setLevel={setLevel} />}
 
         {evals.length > 1 && (
@@ -284,4 +286,16 @@ function pts(n: number): string {
 
 function balanceTone(n: number): string {
   return n > 0 ? 'balance--plus' : n < 0 ? 'balance--minus' : ''
+}
+
+/** 配牌の偏差値（局の最初の判断のときだけ） */
+export function HaipaiLine({ score }: { score: HaipaiScore }) {
+  return (
+    <p className="haipai-line">
+      この局の配牌：<b>偏差値 {score.deviation}</b>
+      <span className="muted">
+        （上位{score.top}%・{score.dealer ? '親' : '子'}の配牌と比べて）
+      </span>
+    </p>
+  )
 }

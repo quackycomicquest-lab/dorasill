@@ -13,6 +13,7 @@ import {
   weakestCategory,
 } from '../engine/coach/abilities'
 import { CATEGORY_DESCRIPTIONS, type Category } from '../engine/coach/classify'
+import { averageHaipai, haipaiOf } from '../engine/coach/haipai'
 import { isDue, isMastered, type ReviewItem } from '../engine/coach/review'
 import { loadCoachData, type CoachData } from './coachData'
 import { FlagsSection } from './FlagsSection'
@@ -43,7 +44,9 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
     const n = PERIODS[period].n
     const gameIds = new Set(n === null ? ids : ids.slice(0, n))
     const quizzes = data.quizzes.filter((q) => gameIds.has(q.gameId))
-    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes }
+    const haipai = averageHaipai(ds.map((d) => haipaiOf(d.record.snapshot, d.record.evaluation)))
+    const averageScore = ds.length ? ds.reduce((n, d) => n + d.score, 0) / ds.length : null
+    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes, haipai, averageScore }
   }, [data, period])
 
   const due = data?.reviews.filter((r) => isDue(r, data.loadedAt) && !isMastered(r)).length ?? 0
@@ -124,6 +127,26 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
                 <p className="muted small">
                   能力値は各分類の判断の平均評価点（100点満点）。5判断未満の能力は表示しません。順位戦略は、順位期待値が未対応のため収支の期待値で評価しています。
                 </p>
+              </section>
+
+              <section className="review-card luck" aria-label="配牌と判断">
+                <div className="review-card__text">
+                  <h2>配牌（運）と判断（実力）</h2>
+                  <p className="luck__numbers">
+                    <span>
+                      配牌の平均 <b>偏差値 {view.haipai ? view.haipai.deviation.toFixed(1) : '—'}</b>
+                      <span className="muted">（{view.haipai?.rounds ?? 0}局）</span>
+                    </span>
+                    <span>
+                      判断の平均 <b>{view.averageScore != null ? `${view.averageScore.toFixed(1)}点` : '—'}</b>
+                      <span className="muted">（{view.ds.length}判断）</span>
+                    </span>
+                  </p>
+                  <p className="muted small">
+                    配牌の偏差値は配られた手の良さ（運）、判断の点数はその手をどう打ったか（実力）の目安です。偏差値50が平均的な配牌。
+                    成績が悪いときに、配牌が悪かったのか、打ち方が悪かったのかを見分けられます。
+                  </p>
+                </div>
               </section>
 
               <section className="review-card">

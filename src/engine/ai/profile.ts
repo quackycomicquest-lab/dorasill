@@ -40,33 +40,33 @@ export const PERSONALITIES = {
   },
   defense: {
     label: '守備型',
-    description: '門前中心で、他家の立直には早めに降りる。',
+    description: '門前中心。他家の立直には早めに降りる。',
     personality: { aggression: 0.15, callTendency: 0.2, valueFocus: 0.4, riichiTendency: 0.7 },
   },
   value: {
     label: '打点型',
-    description: 'ドラ・役牌・染め手を活かして高い手を狙う。立直は積極的。',
+    description: 'ドラ・役牌・染め手で高い手。立直が多い。',
     personality: { aggression: 0.5, callTendency: 0.45, valueFocus: 0.9, riichiTendency: 0.9 },
   },
   // ---- ハイブリッド型（上の3タイプの重みを混ぜたもの）
   speedValue: {
     label: '鳴き打点型',
-    description: '役牌・染め手・ドラを鳴いて仕上げる。安い鳴きはしない。押し気味。',
+    description: '高い手を鳴いて仕上げる。安い鳴きはしない。',
     personality: { aggression: 0.65, callTendency: 0.7, valueFocus: 0.75, riichiTendency: 0.75 },
   },
   defenseValue: {
     label: '門前打点型',
-    description: '門前で高い手を作って立直。他家の立直には打点を見て慎重に押し引き。',
+    description: '門前で高い手を作って立直。押し引きは慎重。',
     personality: { aggression: 0.3, callTendency: 0.25, valueFocus: 0.8, riichiTendency: 0.9 },
   },
   speedDefense: {
     label: 'かわし型',
-    description: '安く早い鳴きで局を流す。他家の立直にはすぐ降りる。',
+    description: '安く早い鳴きで局を流す。立直にはすぐ降りる。',
     personality: { aggression: 0.25, callTendency: 0.65, valueFocus: 0.2, riichiTendency: 0.55 },
   },
   balance: {
     label: 'バランス型',
-    description: '攻守・鳴き・打点のどれにも偏らない平均的な打ち手。',
+    description: '攻守・鳴き・打点のどれにも偏らない。',
     personality: { aggression: 0.45, callTendency: 0.5, valueFocus: 0.5, riichiTendency: 0.75 },
   },
 } as const satisfies Record<string, { label: string; description: string; personality: Personality }>

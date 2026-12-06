@@ -39,6 +39,8 @@ export function GameScreen({
   const ph = game.phase
   const activeSeat = ph.type === 'turn' ? ph.seat : ph.type === 'response' ? ph.actor : null
   const r = view.round
+  // この局の配牌の偏差値（最初の打牌の評価が届いたら出る）
+  const haipai = evals.find((e) => e.roundIndex === view.roundIndex && e.haipai)?.haipai ?? null
   // 自分が判断する場面ごとに操作部品を作り直す（AIの行動では作り直さない）
   const uiKey =
     ph.type === 'turn' && ph.seat === 0
@@ -60,6 +62,11 @@ export function GameScreen({
               <Tile key={i} tile={{ id: -1 - i, kind: k, red: false }} size="mini" />
             ))}
           </span>
+          {haipai && (
+            <span className="topbar__haipai" title={`この局の配牌の偏差値（上位${haipai.top}%）`}>
+              配牌 {haipai.deviation}
+            </span>
+          )}
         </span>
         <button
           type="button"
