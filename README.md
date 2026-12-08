@@ -1,4 +1,6 @@
-# MAHJONG ANALYST
+# DORASHIRU（打牌解析エンジン）
+
+> 2026-12 に「MAHJONG ANALYST」から改名。保存データの名前（`mahjong-analyst`）・公開URL・iCloud Drive の `MahjongAnalyst` フォルダは、データと手順を引き継ぐため旧名のまま。
 
 自分で考えて打ち、打牌のあとに AI の答え合わせを受ける、個人用の麻雀トレーニングアプリ（四人打ち・日本式リーチ麻雀、Mac / iPhone 向け PWA）。
 

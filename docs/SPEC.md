@@ -1,4 +1,6 @@
-# MAHJONG ANALYST 詳細実装仕様書 v1.0
+# DORASHIRU（打牌解析エンジン）詳細実装仕様書 v1.0
+
+> 2026-12 に「MAHJONG ANALYST」から改名。
 
 > **Think. Play. Improve.**
 > 本書は実装プロジェクトの基準文書。実装判断に迷ったら本書に戻る。

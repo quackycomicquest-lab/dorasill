@@ -1,6 +1,6 @@
 {
-  "name": "MAHJONG ANALYST",
-  "short_name": "麻雀分析",
+  "name": "DORASHIRU 打牌解析エンジン",
+  "short_name": "DORASHIRU",
   "description": "自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング",
   "lang": "ja",
   "start_url": "./",

@@ -1,4 +1,4 @@
-/* MAHJONG ANALYST — 明るい画面・白い牌。色は合格クエストのデザインルール
+/* DORASHIRU（打牌解析エンジン） — 明るい画面・白い牌。色は合格クエストのデザインルール
    （学習系アプリケーション開発用 docs/14-デザインルール.md）に合わせる：
    ソフトグレーの背景・白いカード・インクブラックの文字・アヒルイエローの差し色。
    黄色は面にだけ使い、文字・細い線にはしない（白の上で読めないため）。色はすべて下の変数で持つ */
@@ -23,7 +23,7 @@
   --warn-soft: #fdeedd;
   --ng: #c2412d;
   --ng-soft: #fbe9e5;
-  /* 麻雀アナリストだけの色 */
+  /* DORASHIRU だけの色 */
   --felt: #e3e5df; /* 卓：緑をやめ、背景より一段濃いグレー */
   --felt-2: #d6d9d2;
   --tile-back: #f5c842; /* 牌の裏：アヒルイエロー */
@@ -228,6 +228,14 @@ button {
   margin: 0;
   font-size: 1.7rem;
   letter-spacing: 0.08em;
+}
+.title__kind {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
 }
 .title__tagline {
   align-self: flex-start;
