@@ -98,7 +98,7 @@ export default function App() {
       <div className="title__card">
         <div className="title__intro">
           <h1 className="title__brand">
-            DORASHIRU{' '}<span className="title__kind">打牌解析エンジン</span>
+            DORASILL{' '}<span className="title__kind">打牌解析エンジン</span>
           </h1>
           <p className="title__tagline">Think. Play. Improve.</p>
           <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>

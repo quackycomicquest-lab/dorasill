@@ -36,7 +36,7 @@
         "4174",
         "--strictPort",
         "--base",
-        "/mahjong-analyst/"
+        "/dorasill/"
       ],
       "port": 4174,
       "url": "http://localhost:4174"

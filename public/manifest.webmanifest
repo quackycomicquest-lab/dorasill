@@ -1,6 +1,6 @@
 {
-  "name": "DORASHIRU 打牌解析エンジン",
-  "short_name": "DORASHIRU",
+  "name": "DORASILL 打牌解析エンジン",
+  "short_name": "DORASILL",
   "description": "自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング",
   "lang": "ja",
   "start_url": "./",

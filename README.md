@@ -1,6 +1,6 @@
-# DORASHIRU（打牌解析エンジン）
+# DORASILL（打牌解析エンジン）
 
-> 2026-12 に「MAHJONG ANALYST」から改名。保存データの名前（`mahjong-analyst`）・公開URL・iCloud Drive の `MahjongAnalyst` フォルダは、データと手順を引き継ぐため旧名のまま。
+> 2026-12 に「MAHJONG ANALYST」から改名（一時「DORASHIRU」、のち「DORASILL」）。公開URLもリポジトリ名とともに `/dorasill/` に変えた（旧 `/mahjong-analyst/` は開けない）。保存データの名前（`mahjong-analyst`）・iCloud Drive の `MahjongAnalyst` フォルダは、データと手順を引き継ぐため旧名のまま。
 
 自分で考えて打ち、打牌のあとに AI の答え合わせを受ける、個人用の麻雀トレーニングアプリ（四人打ち・日本式リーチ麻雀、Mac / iPhone 向け PWA）。
 
@@ -71,6 +71,6 @@ npm run dev
 
 ## オフライン・iPhone
 
-公開URL：**https://quackycomicquest-lab.github.io/mahjong-analyst/**（`main` に push すると GitHub Actions がテスト・ビルドして自動で公開）
+公開URL：**https://quackycomicquest-lab.github.io/dorasill/**（`main` に push すると GitHub Actions がテスト・ビルドして自動で公開）
 
 iPhone の Safari で開き、共有 →「ホーム画面に追加」で、オフラインでも対局と評価ができるアプリとして使える（PWA）。詳しくは [storage-and-pwa.md](docs/storage-and-pwa.md)。

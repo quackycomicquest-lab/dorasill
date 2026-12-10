@@ -62,7 +62,7 @@ export function GameScreen({
   return (
     <div className="game">
       <header className="topbar">
-        <span className="topbar__brand">DORASHIRU</span>
+        <span className="topbar__brand">DORASILL</span>
         <span className="topbar__round">{roundLabel(r.wind, r.dealer, r.honba)}</span>
         {/* iPhone では卓の中央が狭いので、局の情報をここに出す */}
         <span className="topbar__info">

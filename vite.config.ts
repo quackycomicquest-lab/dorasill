@@ -99,7 +99,7 @@ self.addEventListener('fetch', (event) => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // 公開先のサブパス（GitHub Pages では /mahjong-analyst/）。ローカルでは '/'
+  // 公開先のサブパス（GitHub Pages ではリポジトリ名の /dorasill/。.github/workflows/deploy.yml が渡す）。ローカルでは '/'
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), serviceWorker()],
   worker: { format: 'es' },

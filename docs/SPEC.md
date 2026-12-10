@@ -1,6 +1,6 @@
-# DORASHIRU（打牌解析エンジン）詳細実装仕様書 v1.0
+# DORASILL（打牌解析エンジン）詳細実装仕様書 v1.0
 
-> 2026-12 に「MAHJONG ANALYST」から改名。
+> 2026-12 に「MAHJONG ANALYST」から改名（一時「DORASHIRU」、のち「DORASILL」）。
 
 > **Think. Play. Improve.**
 > 本書は実装プロジェクトの基準文書。実装判断に迷ったら本書に戻る。
