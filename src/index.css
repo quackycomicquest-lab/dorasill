@@ -289,6 +289,127 @@ button {
 }
 
 /* ------------------------------------------------------------------ 設定 */
+/* 無料対局の残り・無制限版（タイトルと設定） */
+.title__plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin-top: -6px;
+  padding: 2px 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.title__plan b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.title__plan.is-empty b {
+  color: var(--ng);
+}
+.limit p {
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+.purchase {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+}
+.purchase__buy {
+  text-decoration: none;
+}
+.purchase__note {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.purchase__legal {
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* 特定商取引法に基づく表記 */
+.legal {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 16px;
+}
+.legal__row {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.legal__row:last-child {
+  border-bottom: none;
+}
+.legal__row dt {
+  font-weight: 700;
+}
+.legal__row dd {
+  margin: 0;
+}
+.settings__plan {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.settings__plan h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.settings__plan p {
+  margin: 4px 0;
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+.plan-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+.plan-form__label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.plan-form__input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.plan-form__input:focus {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
 
 .settings {
   min-height: var(--app-h);
@@ -1465,6 +1586,73 @@ button {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+}
+/* 能力と気風のレーダー（線と文字はインクブラック、面は薄いアヒルイエロー） */
+.radars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px 20px;
+}
+.radars__item {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.radars__item figcaption {
+  width: 100%;
+  font-size: 0.85rem;
+}
+.radars__type {
+  display: block;
+  margin-top: 2px;
+}
+.radars__list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.radar {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+.radar__ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.radar__ring--mid {
+  stroke-dasharray: 3 3;
+}
+.radar__spoke {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.radar__shape {
+  fill: var(--accent);
+  fill-opacity: 0.45;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.radar__dot {
+  fill: var(--text);
+}
+.radar__label {
+  font-size: 12px;
+  fill: var(--text);
+  font-weight: 700;
+}
+.radar__value {
+  font-size: 11px;
+  font-weight: 400;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .ability {
   display: grid;

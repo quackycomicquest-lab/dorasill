@@ -14,8 +14,11 @@ import {
 } from '../engine/coach/abilities'
 import { CATEGORY_DESCRIPTIONS, type Category } from '../engine/coach/classify'
 import { haipaiOf, STANCE_HINTS, STANCE_LABELS, stanceStats } from '../engine/coach/haipai'
+import { MIN_STYLE_ROUNDS, playStyle } from '../engine/coach/playStyle'
 import { isDue, isMastered, type ReviewItem } from '../engine/coach/review'
-import { loadCoachData, type CoachData } from './coachData'
+import { PERSONALITIES } from '../engine/ai/profile'
+import { loadCoachData, styleCountsOf, type CoachData } from './coachData'
+import { Radar } from './Radar'
 import { FlagsSection } from './FlagsSection'
 import { scoreGrade } from './labels'
 
@@ -52,7 +55,9 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
         haipai: haipaiOf(d.record.snapshot, d.record.evaluation),
       })),
     )
-    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes, stances }
+    // 気風：期間内の対局を再現して数える
+    const style = playStyle(styleCountsOf(data.games.filter((g) => gameIds.has(g.id))))
+    return { ds, stats, abilities: abilities(ds), weakest: weakestCategory(stats), quizzes, stances, style }
   }, [data, period])
 
   const due = data?.reviews.filter((r) => isDue(r, data.loadedAt) && !isMastered(r)).length ?? 0
@@ -113,25 +118,50 @@ export function AnalysisScreen({ onBack, onReview }: { onBack: () => void; onRev
             <p className="muted">まだ評価した判断がありません。対局すると、ここに分析が表示されます。</p>
           ) : (
             <>
-              <section className="abilities" aria-label="5つの能力値">
-                <h2>能力値</h2>
-                {view.abilities.map((a) => (
-                  <div key={a.name} className="ability">
-                    <span className="ability__name">{a.name}</span>
-                    <span className="ability__bar" aria-hidden>
-                      <span
-                        className={`ability__fill ${a.value != null ? `fill--${scoreGrade(a.value).tone}` : ''}`}
-                        style={{ width: `${a.value ?? 0}%` }}
-                      />
-                    </span>
-                    <span className="ability__value">
-                      {a.value != null ? `${a.value.toFixed(1)}` : 'データ不足'}
-                      <span className="ability__count muted">{a.count}判断</span>
-                    </span>
-                  </div>
-                ))}
+              <section className="abilities" aria-label="能力と気風">
+                <h2>能力と気風</h2>
+                <div className="radars">
+                  <figure className="radars__item">
+                    <Radar title="能力値" axes={view.abilities.map((a) => ({ label: a.name.replace(/能力$/, ''), value: a.value }))} />
+                    <figcaption>
+                      <b>能力値</b>（判断の平均評価点）
+                      <ul className="radars__list">
+                        {view.abilities.map((a) => (
+                          <li key={a.name}>
+                            {a.name.replace(/能力$/, '')}{' '}
+                            <b className={a.value != null ? `tone--${scoreGrade(a.value).tone}` : ''}>
+                              {a.value != null ? a.value.toFixed(1) : 'データ不足'}
+                            </b>
+                            <span className="muted">（{a.count}判断）</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </figcaption>
+                  </figure>
+                  <figure className="radars__item">
+                    <Radar title="気風" axes={view.style.axes.map((a) => ({ label: a.label, value: a.value }))} />
+                    <figcaption>
+                      <b>気風</b>（{view.style.rounds}局）
+                      {view.style.nearest && (
+                        <span className="radars__type">
+                          近いタイプ：<b>{PERSONALITIES[view.style.nearest].label}</b>
+                          <span className="muted">（{PERSONALITIES[view.style.nearest].description}）</span>
+                        </span>
+                      )}
+                      <ul className="radars__list">
+                        {view.style.axes.map((a) => (
+                          <li key={a.id}>
+                            {a.label} <span className="muted">{a.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </figcaption>
+                  </figure>
+                </div>
                 <p className="muted small">
-                  能力値は各分類の判断の平均評価点（100点満点）。5判断未満の能力は表示しません。順位戦略は、順位期待値が未対応のため収支の期待値で評価しています。
+                  能力値は各分類の判断の平均評価点（100点満点。5判断未満は「データ不足」）。順位戦略は、順位期待値が未対応のため収支の期待値で評価しています。
+                  気風は良し悪しではなく打ち方の傾向で、50 がおおよそ平均的な打ち手です（守りは放銃が少ないほど高い）。
+                  {view.style.rounds < MIN_STYLE_ROUNDS && `${MIN_STYLE_ROUNDS}局以上打つと、近いタイプも出ます。`}
                 </p>
               </section>
 

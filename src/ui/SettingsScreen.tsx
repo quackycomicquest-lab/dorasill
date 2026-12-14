@@ -5,7 +5,11 @@
  * 選んだ値はその場で保存される（App の update が localStorage に書く）。iPhone の横画面でもスクロールせずに収まるよう、
  * 項目は2列（Mac では1列のカード）に並べる。
  */
+import { useState } from 'react'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
+import { FREE_GAMES_PER_DAY } from '../plan/limit'
+import type { PlanState } from '../plan/usePlan'
+import { PurchaseNote } from './PurchaseNote'
 import { SOUND_LABELS, unlockAudio } from './sound'
 import { AI_SPEED_LABELS, type GameSettings } from './useGame'
 
@@ -13,10 +17,20 @@ export function SettingsScreen({
   settings,
   onChange,
   onBack,
+  plan,
+  onRegister,
+  onRemoveLicense,
+  onLegal,
 }: {
   settings: GameSettings
   onChange: (patch: Partial<GameSettings>) => void
   onBack: () => void
+  plan: PlanState
+  /** 購入コードを登録する。通らなければ理由を返す */
+  onRegister: (code: string) => Promise<string | null>
+  onRemoveLicense: () => void
+  /** 特定商取引法に基づく表記を開く */
+  onLegal: () => void
 }) {
   return (
     <div className="settings">
@@ -91,6 +105,8 @@ export function SettingsScreen({
           </Field>
         </div>
 
+        <PlanSection plan={plan} onRegister={onRegister} onRemove={onRemoveLicense} onLegal={onLegal} />
+
         <section className="settings__opponents" aria-label="対戦相手のタイプ">
           <p className="settings__note">
             対戦相手は対局ごとに、次の{PERSONALITY_IDS.length}タイプからランダムに3人（同じタイプが重なることもあります）
@@ -142,5 +158,84 @@ function Segmented({
         </button>
       ))}
     </div>
+  )
+}
+
+/** 無制限版：今の状態と、購入コードの入力 */
+function PlanSection({
+  plan,
+  onRegister,
+  onRemove,
+  onLegal,
+}: {
+  plan: PlanState
+  onRegister: (code: string) => Promise<string | null>
+  onRemove: () => void
+  onLegal: () => void
+}) {
+  const [code, setCode] = useState('')
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const active = plan.license !== null && !plan.expired
+  return (
+    <section className="settings__plan" aria-label="無制限版">
+      <h2>無制限版（月額）</h2>
+      {active ? (
+        <p>
+          <b>有効です</b>（{plan.license!.expires} まで）。回数の制限なく対局できます。
+        </p>
+      ) : (
+        <p>
+          無料版は1日{FREE_GAMES_PER_DAY}回まで対局できます（弱点分析・復習・対局履歴は回数に関係なく使えます）。無制限版は回数の制限がなくなります。
+          {plan.expired && plan.license && <b> 購入コードの期限（{plan.license.expires}）が切れています。</b>}
+{' '}
+          <PurchaseNote onLegal={onLegal} />
+        </p>
+      )}
+      <form
+        className="plan-form"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!code.trim()) return
+          setBusy(true)
+          const error = await onRegister(code)
+          setBusy(false)
+          setMessage(error ? { ok: false, text: error } : { ok: true, text: '登録しました。回数の制限なく対局できます。' })
+          if (!error) setCode('')
+        }}
+      >
+        <label className="plan-form__label" htmlFor="license-code">
+          購入コード
+        </label>
+        <input
+          id="license-code"
+          className="plan-form__input"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="DSL1. で始まるコードを貼り付け"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+        />
+        <button type="submit" className="btn btn--riichi" disabled={busy || !code.trim()}>
+          {busy ? '確認中…' : '登録'}
+        </button>
+        {plan.license && (
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              if (window.confirm('この端末から購入コードを消しますか？（コードを控えていれば、また登録できます）')) {
+                onRemove()
+                setMessage(null)
+              }
+            }}
+          >
+            コードを消す
+          </button>
+        )}
+      </form>
+      {message && <p className={message.ok ? 'tone--great' : 'tone--poor'}>{message.text}</p>}
+    </section>
   )
 }

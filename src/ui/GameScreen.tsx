@@ -27,6 +27,7 @@ export function GameScreen({
   onSoundChange,
   evalFolded,
   onEvalFoldedChange,
+  onRestart,
   onQuit,
 }: {
   handle: GameHandle
@@ -37,9 +38,11 @@ export function GameScreen({
   /** iPhone の横画面で AI評価を畳んでいるか（設定に保存する） */
   evalFolded: boolean
   onEvalFoldedChange: (folded: boolean) => void
+  /** 対局終了後の「もう一度」：新しい対局を始める（無料版の回数制限は App が確かめる） */
+  onRestart: () => void
   onQuit: () => void
 }) {
-  const { game, view, players, evals, act, start, saveError, quizEnabled, recordQuiz, quizLog } = handle
+  const { game, view, players, evals, act, saveError, quizEnabled, recordQuiz, quizLog } = handle
   // 縦長の画面の下部パネル：開いた場面（uiKey）の間だけ開く。自分が判断する場面になったら自動で閉じて手牌を見せる
   // （iPhone の横画面では右の列に常に出し、畳むかどうかは設定に保存する）
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
@@ -158,7 +161,7 @@ export function GameScreen({
           players={players}
           evals={evals}
           quizLog={quizLog}
-          onRestart={start}
+          onRestart={onRestart}
           onTitle={onQuit}
         />
       )}

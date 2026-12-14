@@ -5,6 +5,8 @@
  * 70点未満で、まだ復習問題になっていない判断は、ここで復習問題として登録する。
  */
 import { type ScoredDecision } from '../engine/coach/abilities'
+import { countPlayStyle, EMPTY_COUNTS, type PlayStyleCounts } from '../engine/coach/playStyle'
+import { MahjongGame } from '../engine/game/game'
 import { classifyDecision } from '../engine/coach/classify'
 import { enroll, REVIEW_THRESHOLD, type ReviewItem } from '../engine/coach/review'
 import {
@@ -60,4 +62,26 @@ export async function loadCoachData(now = new Date()): Promise<CoachData> {
     .map((d) => enroll(d.gameId, d.record.decisionId, d.category, d.score, now))
   await saveReviews(added)
   return { games, decisions, reviews: [...reviews, ...added], quizzes, loadedAt: now }
+}
+
+// 終わった対局の気風の数（対局を再現するのは重いので、一度数えたら覚えておく。終わった対局は変わらない）
+const styleCache = new Map<string, PlayStyleCounts>()
+
+/** 対局の記録を再現して、自分（席0）の気風の数を合計する。再現できない記録は飛ばす */
+export function styleCountsOf(games: GameRecord[]): PlayStyleCounts {
+  const total = { ...EMPTY_COUNTS }
+  for (const g of games) {
+    let c = g.finishedAt ? styleCache.get(g.id) : undefined
+    if (!c) {
+      try {
+        const log = MahjongGame.replay({ seed: g.seed, config: { length: g.settings.length } }, g.actions).state.log
+        c = countPlayStyle(log, 0)
+      } catch {
+        continue
+      }
+      if (g.finishedAt) styleCache.set(g.id, c)
+    }
+    for (const k of Object.keys(total) as (keyof PlayStyleCounts)[]) total[k] += c[k]
+  }
+  return total
 }
