@@ -165,10 +165,11 @@ button {
   --tw: var(--meld-tw);
 }
 .tile--river {
-  --tw: 4.1cqw;
+  --tw: var(--river-tw);
 }
+/* 卓の上の相手の手牌・鳴き牌（ほかの画面では px で上書きする） */
 .tile--mini {
-  --tw: 2.5cqw;
+  --tw: 3.4cqw;
 }
 .modal .tile--mini,
 .choice .tile--mini {
@@ -585,6 +586,8 @@ button {
 /* ------------------------------------------------------------------ 卓（雀魂の画面構成を参考） */
 
 .board {
+  /* 河の牌の幅。河は中央パネルの外側から始め、6枚×3段が隣の河や卓の端に重ならない大きさ */
+  --river-tw: 5cqw;
   --S: min(calc(var(--app-h) - 60px - 190px), calc(var(--app-w) - 380px - 40px));
   width: var(--S);
   height: var(--S);
@@ -717,10 +720,10 @@ button {
 
 .river {
   position: absolute;
-  top: calc(50% + 16.2cqw);
+  top: calc(50% + 16.8cqw);
   left: 50%;
   transform: translateX(-50%);
-  width: calc(6 * 4.1cqw + 5 * 0.2cqw + 1.6cqw);
+  width: calc(6 * var(--river-tw) + 5 * 0.2cqw + 1.6cqw);
   display: flex;
   flex-wrap: wrap;
   gap: 0.2cqw;
@@ -1289,14 +1292,8 @@ button {
   html:not(.phone-land) .board {
     --S: min(calc(var(--app-w) - 12px), calc(var(--app-h) - 44px - 160px - 72px));
   }
-  html:not(.phone-land) .tile--river {
-    --tw: 4.4cqw;
-  }
   html:not(.phone-land) .center__sticks {
     display: none;
-  }
-  html:not(.phone-land) .river {
-    width: calc(6 * 4.4cqw + 5 * 0.2cqw + 1.6cqw);
   }
   html:not(.phone-land) .hand-row {
     flex-direction: column-reverse;
