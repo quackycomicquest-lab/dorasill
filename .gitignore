@@ -35,3 +35,6 @@ calibration-raw/
 
 # 個人の対局データ・他サイトの問題データなど（git に入れない。docs/flags-workflow.md）
 local-data/
+
+# 牌の絵柄の書き出し先（npx tsx tools/tiles/make-tiles.ts で再生成）
+tools/tiles/out/

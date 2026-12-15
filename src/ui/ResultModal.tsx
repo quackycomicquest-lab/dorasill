@@ -237,7 +237,6 @@ function ScoreQuizCard({
           点数計算テスト{total > 1 ? `（${index + 1}/${total}）` : ''}
         </div>
         <WinHeader win={win} players={players} />
-        <WinHand win={win} />
         <div className="quiz__facts">
           <span className="fact">{dealer ? '親' : '子'}</span>
           <span className="fact">場風 {WIND_NAMES[round.wind]}</span>
@@ -295,6 +294,10 @@ function ScoreQuizCard({
         actualId={chosen ? actualId : null}
         onPick={pick}
       />
+      {/* 和了形：スマホの横画面ではカードの下端に横いっぱいで固定する */}
+      <div className="quiz__hand">
+        <WinHand win={win} />
+      </div>
     </div>
   )
 }

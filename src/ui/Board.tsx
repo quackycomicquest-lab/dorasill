@@ -5,10 +5,13 @@
  * - 各席の河・立直棒・他家の手牌・副露は「卓と同じ大きさのレイヤー」を席の向きに回転させて置く
  * - 卓の四隅にプレイヤー表示（自分は左下、下家は右下、対面は右上、上家は左上）
  * 自分（席0）が下、下家（席1）が右、対面（席2）が上、上家（席3）が左。
+ *
+ * 卓は CSS の 3D で手前に傾けて描く（遠近法）。卓の上の牌・卓の縁・中央パネルは、上面と側面を組み立てた箱。
+ * 箱の側面は <Sides /> で4枚置き、向きと色は CSS（.solid__side・.board__side など）で決める。
  */
 import type { CalledMeld, RiverTile, Seat } from '../engine/game/types'
 import type { PlayerView } from '../engine/game/view'
-import { Tile, type TileSize } from './Tile'
+import { Tile, type TileSize, type TileSolid } from './Tile'
 import { seatWind } from './labels'
 import type { PlayerInfo } from './useGame'
 
@@ -26,6 +29,14 @@ export function Board({ view, players, activeSeat }: Props) {
   return (
     <div className="board" aria-label="麻雀卓">
       <div className="board__felt" aria-hidden />
+      {/* 卓の厚み（下へ垂れる4つの側面）と、フェルトを囲む縁 */}
+      <Sides className="board__side" />
+      {(['n', 'e', 's', 'w'] as const).map((d) => (
+        <div key={d} className={`board__rim board__rim--${d}`} aria-hidden>
+          <span className="board__rim-top" />
+          <Sides className="board__rim-side" />
+        </div>
+      ))}
       {view.players.map((p) => {
         const pos = (p.seat - view.seat + 4) % 4
         const wind = seatWind(p.seat, r.dealer)
@@ -42,10 +53,10 @@ export function Board({ view, players, activeSeat }: Props) {
               <div className="board__edge">
                 <div className="opp-hand" aria-label={`${players[p.seat].name}の手牌 ${p.handCount}枚`}>
                   {Array.from({ length: p.handCount }, (_, i) => (
-                    <Tile key={i} tile={null} size="mini" />
+                    <Tile key={i} tile={null} size="mini" solid="standing" />
                   ))}
                 </div>
-                <Melds melds={p.melds} owner={p.seat} size="mini" />
+                <Melds melds={p.melds} owner={p.seat} size="mini" solid="lying" />
               </div>
             )}
           </div>
@@ -53,16 +64,19 @@ export function Board({ view, players, activeSeat }: Props) {
       })}
 
       <div className="board__center">
-        <div className="center__round">
-          {['東', '南', '西', '北'][r.wind - 27]}
-          {r.dealer + 1}局
-        </div>
-        <div className="center__wall" aria-label={`山の残り ${view.wallRemaining}枚`}>
-          残 <b>{view.wallRemaining}</b>
-        </div>
-        <div className="center__sticks">
-          <span title="本場">◆{r.honba}</span>
-          <span title="供託">┃{r.kyoutaku}</span>
+        <Sides className="board__center-side" />
+        <div className="board__center-top">
+          <div className="center__round">
+            {['東', '南', '西', '北'][r.wind - 27]}
+            {r.dealer + 1}局
+          </div>
+          <div className="center__wall" aria-label={`山の残り ${view.wallRemaining}枚`}>
+            残 <b>{view.wallRemaining}</b>
+          </div>
+          <div className="center__sticks">
+            <span title="本場">◆{r.honba}</span>
+            <span title="供託">┃{r.kyoutaku}</span>
+          </div>
         </div>
       </div>
 
@@ -96,6 +110,7 @@ function River({ river, last }: { river: RiverTile[]; last: boolean }) {
           key={rt.tile.id}
           tile={rt.tile}
           size="river"
+          solid="lying"
           sideways={rt.riichi}
           ghost={rt.calledBy !== null}
           highlight={last && i === river.length - 1}
@@ -105,7 +120,18 @@ function River({ river, last }: { river: RiverTile[]; last: boolean }) {
   )
 }
 
-export function Melds({ melds, owner, size }: { melds: CalledMeld[]; owner: Seat; size: TileSize }) {
+/** 箱の4つの側面（北・東・南・西） */
+function Sides({ className }: { className: string }) {
+  return (
+    <>
+      {(['n', 'e', 's', 'w'] as const).map((d) => (
+        <span key={d} className={`${className} ${className}--${d}`} aria-hidden />
+      ))}
+    </>
+  )
+}
+
+export function Melds({ melds, owner, size, solid }: { melds: CalledMeld[]; owner: Seat; size: TileSize; solid?: TileSolid }) {
   return (
     <div className="melds">
       {melds.map((m, i) => {
@@ -113,10 +139,10 @@ export function Melds({ melds, owner, size }: { melds: CalledMeld[]; owner: Seat
         if (m.type === 'ankan') {
           return (
             <div key={i} className="meld" aria-label="暗槓">
-              <Tile tile={null} size={size} />
-              <Tile tile={tiles[1]} size={size} />
-              <Tile tile={tiles[2]} size={size} />
-              <Tile tile={null} size={size} />
+              <Tile tile={null} size={size} solid={solid} />
+              <Tile tile={tiles[1]} size={size} solid={solid} />
+              <Tile tile={tiles[2]} size={size} solid={solid} />
+              <Tile tile={null} size={size} solid={solid} />
             </div>
           )
         }
@@ -130,7 +156,7 @@ export function Melds({ melds, owner, size }: { melds: CalledMeld[]; owner: Seat
         return (
           <div key={i} className="meld" aria-label={m.type}>
             {ordered.map((t) => (
-              <Tile key={t.id} tile={t} size={size} sideways={t.id === called.id} />
+              <Tile key={t.id} tile={t} size={size} solid={solid} sideways={t.id === called.id} />
             ))}
           </div>
         )
