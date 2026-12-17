@@ -133,7 +133,6 @@ export function GameScreen({
       <aside className="side">
         <EvaluationPanel
           evals={evals}
-          players={players}
           collapsed={phoneLand ? evalFolded : expandedKey !== uiKey}
           onToggle={() =>
             phoneLand ? onEvalFoldedChange(!evalFolded) : setExpandedKey(expandedKey === uiKey ? null : uiKey)

@@ -1,28 +1,26 @@
 /**
  * AI評価パネル（仕様 §3-2）
  *
- * レベル1（簡易評価）を常に表示し、レベル2（詳細）・レベル3（専門分析）は展開して見る。
+ * 簡易評価（点数・良かった点・改善点）の下に、詳細（あなたと最善の比較・全候補）を常に出す。
  * 評価点は色だけでなく言葉と数値でも示す（仕様 §8-1）。
  */
 import { useState } from 'react'
 import { STANCE_HINTS, STANCE_LABELS, type HaipaiScore } from '../engine/coach/haipai'
 import { opportunityLoss, type OpportunityLoss } from '../engine/coach/opportunityLoss'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
-import { kindName } from '../engine/rules/tile'
+import { kindName, rankOf, suitOf, type TileKind } from '../engine/rules/tile'
 import { DECISION_NAMES, pct, scoreGrade } from './labels'
-import type { EvalEntry, PlayerInfo } from './useGame'
+import type { EvalEntry } from './useGame'
 
 interface Props {
   evals: EvalEntry[]
-  players: PlayerInfo[]
   /** iPhone の下部パネルで折りたたまれているか */
   collapsed: boolean
   onToggle: () => void
 }
 
-export function EvaluationPanel({ evals, players, collapsed, onToggle }: Props) {
+export function EvaluationPanel({ evals, collapsed, onToggle }: Props) {
   const [pick, setPick] = useState<{ id: number; latestAtPick: number } | null>(null)
-  const [level, setLevel] = useState<1 | 2 | 3>(1)
   const latest = evals[evals.length - 1]
   // 過去の評価を選んでいても、新しい判断をしたら最新の評価に戻る
   const pickedId = pick && pick.latestAtPick === latest?.decisionId ? pick.id : null
@@ -50,7 +48,7 @@ export function EvaluationPanel({ evals, players, collapsed, onToggle }: Props) 
         {entry && !ev && !entry.error && <p className="eval__pending">「{entry.label}」を評価しています…</p>}
         {entry?.error && <p className="eval__error">評価できませんでした：{entry.error}</p>}
         {entry?.haipai && <HaipaiLine score={entry.haipai} />}
-        {ev && <EvaluationDetail ev={ev} label={entry.label} players={players} level={level} setLevel={setLevel} totals={totals} />}
+        {ev && <EvaluationDetail ev={ev} label={entry.label} totals={totals} />}
 
         {evals.length > 1 && (
           <div className="eval__history" aria-label="これまでの判断">
@@ -93,16 +91,10 @@ function Summary({ entry }: { entry: EvalEntry | undefined }) {
 export function EvaluationDetail({
   ev,
   label,
-  players,
-  level,
-  setLevel,
   totals,
 }: {
   ev: Evaluation
   label: string
-  players: PlayerInfo[]
-  level: 1 | 2 | 3
-  setLevel: (l: 1 | 2 | 3) => void
   /** 対局中だけ：機会損失の累計（この局・この半荘） */
   totals?: OpportunityLoss
 }) {
@@ -156,16 +148,7 @@ export function EvaluationDetail({
         </ul>
       )}
 
-      <div className="tabs" role="tablist">
-        {([1, 2, 3] as const).map((l) => (
-          <button key={l} type="button" role="tab" aria-selected={level === l} className="tab" onClick={() => setLevel(l)}>
-            {l === 1 ? '概要' : l === 2 ? '詳細' : '専門分析'}
-          </button>
-        ))}
-      </div>
-
-      {level === 2 && <Level2 chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />}
-      {level === 3 && <Level3 ev={ev} players={players} />}
+      <Details chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />
 
       <p className="eval__meta">
         {ev.statusReason}。{ev.mode === 'full' ? '高精度' : '軽量'}評価（候補ごと{ev.simulations}回試行・{ev.elapsedMs}ms）・信頼度 {pct(ev.confidence)}・{ev.engineVersion}
@@ -188,7 +171,11 @@ function RiichiLine({ r }: { r: NonNullable<Evaluation['analysis']['riichi']> })
   )
 }
 
-function Level2({
+/** 詳細で最初に出す候補の数 */
+const TOP_CANDIDATES = 5
+
+/** 詳細：あなたと最善の比較・候補の一覧 */
+function Details({
   chosen,
   best,
   candidates,
@@ -199,14 +186,19 @@ function Level2({
   candidates: CandidateEvaluation[]
   loss: number
 }) {
+  // 候補は上位だけ出す（あなたの選択が下位でも必ず出す）。残りはボタンで開く
+  const [all, setAll] = useState(false)
+  const top = candidates.slice(0, TOP_CANDIDATES)
+  const shown = all || candidates.length <= TOP_CANDIDATES + 1 ? candidates : top.some((c) => c.label === chosen.label) ? top : [...top, chosen]
+  const hidden = candidates.length - shown.length
   const rows: [string, (c: CandidateEvaluation) => string][] = [
-    ['シャンテン数', (c) => (c.shanten === 0 ? '聴牌' : `${c.shanten}向聴`)],
-    ['受け入れ枚数', (c) => `${c.ukeire}枚`],
-    ['有効牌', (c) => c.effectiveKinds.map(kindName).join(' ') || '—'],
-    ['和了率（推定）', (c) => pct(c.winRate)],
-    ['和了時の平均点', (c) => (c.winValue ? `${c.winValue.toLocaleString()}点` : '—')],
-    ['この牌の放銃率', (c) => pct(c.immediateDealIn)],
-    ['局の放銃率（推定）', (c) => pct(c.dealInRate)],
+    ['シャンテン', (c) => (c.shanten === 0 ? '聴牌' : `${c.shanten}向聴`)],
+    ['受け入れ', (c) => `${c.ukeire}枚`],
+    ['有効牌', (c) => compactKinds(c.effectiveKinds) || '—'],
+    ['和了率', (c) => pct(c.winRate)],
+    ['平均打点', (c) => (c.winValue ? `${c.winValue.toLocaleString()}点` : '—')],
+    ['打牌の放銃率', (c) => pct(c.immediateDealIn)],
+    ['局の放銃率', (c) => pct(c.dealInRate)],
     ['最善との差', (c) => (c.label === best.label ? '—' : minus(loss))],
   ]
   return (
@@ -215,8 +207,16 @@ function Level2({
         <thead>
           <tr>
             <th></th>
-            <th>あなた（{chosen.label}）</th>
-            <th>最善（{best.label}）</th>
+            <th>
+              あなた
+              <br />
+              {chosen.label}
+            </th>
+            <th>
+              最善
+              <br />
+              {best.label}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -229,12 +229,12 @@ function Level2({
           ))}
         </tbody>
       </table>
-      <h4 className="level__title">全候補（最善に近い順）</h4>
+      <h4 className="level__title">候補（最善に近い順）</h4>
       <table className="candidates">
         <thead>
           <tr>
             <th>候補</th>
-            <th>最善との差</th>
+            <th>差</th>
             <th>和了率</th>
             <th>放銃率</th>
             <th>向聴</th>
@@ -242,7 +242,7 @@ function Level2({
           </tr>
         </thead>
         <tbody>
-          {candidates.map((c) => (
+          {shown.map((c) => (
             <tr key={c.label} className={c.label === chosen.label ? 'is-chosen' : c.label === best.label ? 'is-best' : ''}>
               <td>{c.label}</td>
               <td>{c.label === best.label ? '最善' : minus(Math.max(0, best.ev - c.ev))}</td>
@@ -254,38 +254,26 @@ function Level2({
           ))}
         </tbody>
       </table>
+      {hidden > 0 && (
+        <button type="button" className="link-button candidates__more" onClick={() => setAll(true)}>
+          ほかの {hidden} 候補も見る
+        </button>
+      )}
     </div>
   )
 }
 
-function Level3({ ev, players }: { ev: Evaluation; players: PlayerInfo[] }) {
-  const a = ev.analysis
-  return (
-    <dl className="level analysis">
-      <dt>押し引き判断</dt>
-      <dd>{a.stance === null ? '脅威なし（自分の手を進める局面）' : a.stance === 'push' ? '押し（手を進める方が期待値が高い）' : '引き（降りる方が期待値が高い）'}</dd>
-      <dt>相手の立直・仕掛け</dt>
-      <dd>
-        {a.threats.length === 0
-          ? 'なし'
-          : a.threats.map((t) => `${players[t.seat].name}（${t.riichi ? '立直' : '副露'}）`).join('、')}
-      </dd>
-      <dt>安全牌の選択</dt>
-      <dd>
-        {a.safest
-          ? `最も安全なのは ${a.safest.label}（放銃率 ${pct(a.safest.immediateDealIn)}）。あなたの選択は ${pct(ev.chosen!.immediateDealIn)}`
-          : '—'}
-      </dd>
-      <dt>順位期待値</dt>
-      <dd className="muted">未対応（今後の版で追加）</dd>
-      <dt>立直判断</dt>
-      <dd>
-        {ev.analysis.riichi
-          ? `${ev.analysis.riichi.tile}切りで ${riichiGap(ev.analysis.riichi)}`
-          : '—（この判断では立直を選べませんでした）'}
-      </dd>
-    </dl>
-  )
+/** 牌の一覧を種類ごとにまとめて短く書く（例：6萬 7萬 8萬 1筒 東 → 678萬 1筒 東） */
+function compactKinds(kinds: TileKind[]): string {
+  const sorted = [...kinds].sort((a, b) => a - b)
+  const parts: string[] = []
+  for (const [suit, name] of [['m', '萬'], ['p', '筒'], ['s', '索']] as const) {
+    const ranks = sorted.filter((k) => suitOf(k) === suit).map(rankOf)
+    if (ranks.length > 0) parts.push(`${ranks.join('')}${name}`)
+  }
+  const honors = sorted.filter((k) => suitOf(k) === 'z').map(kindName)
+  if (honors.length > 0) parts.push(honors.join(''))
+  return parts.join(' ')
 }
 
 /** 最善との差の表示（−1,234点。差がなければ 0点） */

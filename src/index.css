@@ -1293,6 +1293,10 @@ button {
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
+.compare tbody th {
+  /* 項目名（シャンテン・平均打点など）は折り返さない */
+  white-space: nowrap;
+}
 .compare thead th,
 .candidates thead th {
   color: var(--muted);
@@ -1303,6 +1307,17 @@ button {
 }
 .candidates tr.is-best td {
   background: var(--ok-soft);
+}
+/* 「ほかの○候補も見る」：文字だけのボタン */
+.candidates__more {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .analysis {
   margin: 0;
@@ -2591,7 +2606,10 @@ html.phone-land {
   --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--area-w) / 1.5));
 }
 html.phone-rotated {
-  --safe-l: env(safe-area-inset-top, 0px);
+  /* 回すとアプリの左端がステータスバーの下になる。iOS はステータスバーの下に入った部分を
+     上から薄くぼかすので（index.html の black-translucent で画面をその下まで広げている）、
+     ぼかしの範囲（ステータスバーの下およそ 30px）から文字を外す */
+  --safe-l: calc(env(safe-area-inset-top, 0px) + 24px);
   --safe-r: env(safe-area-inset-bottom, 0px);
 }
 /* 縦長の画面用の上下の安全領域は使わない */
@@ -2873,6 +2891,70 @@ html.phone-land .grade {
 }
 html.phone-land .eval__detail {
   gap: 8px;
+}
+/* 左の列は幅が狭いので、点数・評価の言葉・種類を1行に並べ、その下に「あなた／最善」などを1行ずつ置く */
+html.phone-land .eval__score-row {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+html.phone-land .eval__headline {
+  display: contents;
+}
+/* 「あなた／最善」は下の表の見出しにもあるので、スマホでは出さない */
+html.phone-land .eval__choice {
+  display: none;
+}
+html.phone-land .eval__loss,
+html.phone-land .eval__headline .eval__total {
+  flex: 1 1 100%;
+  font-size: 0.8rem;
+}
+html.phone-land .notes {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+/* 詳細の表：見出しの列は折り返さず、数字を小さく詰める */
+html.phone-land .level {
+  font-size: 0.78rem;
+}
+html.phone-land .compare th,
+html.phone-land .compare td,
+html.phone-land .candidates th,
+html.phone-land .candidates td {
+  padding: 3px 4px;
+}
+html.phone-land .compare th,
+html.phone-land .candidates th,
+html.phone-land .candidates td {
+  white-space: nowrap;
+}
+html.phone-land .candidates {
+  font-size: 0.72rem;
+}
+html.phone-land .candidates th,
+html.phone-land .candidates td {
+  padding: 2px 3px;
+}
+html.phone-land .compare tbody th {
+  font-size: 0.72rem;
+}
+/* 有効牌（6789萬 17筒 …）は、できるだけまとまりの途中で折り返さない（入りきらないときだけ折る） */
+html.phone-land .compare td {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+html.phone-land .eval__meta {
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+html.phone-land .haipai-line {
+  margin-bottom: 0;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+html.phone-land .haipai-line p {
+  line-height: 1.4;
 }
 
 /* 結果・点数計算テスト：高さが足りないので詰める */

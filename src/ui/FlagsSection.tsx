@@ -29,13 +29,11 @@ import {
   type GameRecord,
   type StoredEvaluation,
 } from '../storage/db'
-import type { Seat } from '../engine/game/types'
 import { EvaluationDetail } from './EvaluationPanel'
 import { FlagEditor } from './FlagEditor'
 import { Position } from './Position'
 import { requestEvaluation } from './evaluatorClient'
 import { scoreGrade } from './labels'
-import type { PlayerInfo } from './useGame'
 
 interface Item {
   flag: FlagRecord
@@ -62,7 +60,6 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
   const [error, setError] = useState<string | null>(null)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
-  const [level, setLevel] = useState<1 | 2 | 3>(1)
 
   useEffect(() => {
     let alive = true
@@ -80,7 +77,6 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
   }, [])
 
   const gameDate = useMemo(() => new Map(games.map((g) => [g.id, g.startedAt])), [games])
-  const gameNames = useMemo(() => new Map(games.map((g) => [g.id, g.playerNames])), [games])
   const summaryOf = (it: Item): VerifySummary | null => {
     const t = target(it)
     return it.flag.verification && t?.evaluation.score != null
@@ -222,8 +218,6 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
               const s = summaryOf(it)
               const key = flagKey(it.flag.gameId, it.flag.decisionId)
               const open = openKey === key
-              const names = gameNames.get(it.flag.gameId) ?? ['あなた', '他家1', '他家2', '他家3']
-              const players: PlayerInfo[] = names.map((name, seat) => ({ seat: seat as Seat, name, profile: null }))
               return (
                 <li key={key} className={`flag-item ${open ? 'is-open' : ''}`}>
                   <button
@@ -233,8 +227,7 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
                     disabled={!it.record}
                     onClick={() => {
                       setOpenKey(open ? null : key)
-                      setLevel(1)
-                    }}
+                                      }}
                   >
                     <span className="muted small">
                       {formatDate(gameDate.get(it.flag.gameId) ?? it.flag.createdAt)}・{it.record?.roundLabel ?? '（評価が見つかりません）'}
@@ -284,7 +277,7 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
                           }
                         }}
                       />
-                      <EvaluationDetail ev={t.evaluation} label={t.label} players={players} level={level} setLevel={setLevel} />
+                      <EvaluationDetail ev={t.evaluation} label={t.label} />
                     </div>
                   )}
                   {!open && (

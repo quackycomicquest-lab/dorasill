@@ -3,12 +3,10 @@
  */
 import { useEffect, useState } from 'react'
 import { flagKey, listEvaluations, listFlags, listGames, type FlagRecord, type GameRecord, type StoredEvaluation } from '../storage/db'
-import type { Seat } from '../engine/game/types'
 import { EvaluationDetail } from './EvaluationPanel'
 import { FlagEditor } from './FlagEditor'
 import { Position } from './Position'
 import { scoreGrade } from './labels'
-import type { PlayerInfo } from './useGame'
 
 const STRENGTH = { 1: '初級', 2: '中級', 3: '上級' } as const
 const formatDate = (iso: string) =>
@@ -73,7 +71,6 @@ function GameReview({
 }) {
   const [records, setRecords] = useState<StoredEvaluation[] | null>(null)
   const [current, setCurrent] = useState<StoredEvaluation | null>(null)
-  const [level, setLevel] = useState<1 | 2 | 3>(1)
   const [onlyMistakes, setOnlyMistakes] = useState(false)
   const [onlyFlagged, setOnlyFlagged] = useState(false)
   const [flags, setFlags] = useState<Map<string, FlagRecord>>(new Map())
@@ -87,7 +84,6 @@ function GameReview({
   }, [game.id])
   const flagOf = (r: StoredEvaluation) => flags.get(flagKey(r.gameId, r.decisionId)) ?? null
 
-  const players: PlayerInfo[] = game.playerNames.map((name, seat) => ({ seat: seat as Seat, name, profile: null }))
   const shown = (records ?? []).filter(
     (r) => (!onlyMistakes || (r.evaluation.score ?? 100) < 70) && (!onlyFlagged || flagOf(r) !== null),
   )
@@ -186,7 +182,7 @@ function GameReview({
                   })
                 }
               />
-              <EvaluationDetail ev={current.evaluation} label={current.label} players={players} level={level} setLevel={setLevel} />
+              <EvaluationDetail ev={current.evaluation} label={current.label} />
             </>
           ) : (
             <p className="muted">判断を選ぶと、そのときの局面と評価が表示されます。</p>

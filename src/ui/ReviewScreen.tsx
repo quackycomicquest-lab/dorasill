@@ -38,7 +38,6 @@ export function ReviewScreen({ request, onExit }: { request: ReviewRequest; onEx
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [results, setResults] = useState<number[]>([])
-  const [level, setLevel] = useState<1 | 2 | 3>(1)
   /** 要検証の印（復習問題からもつけられる） */
   const [flags, setFlags] = useState<Map<string, FlagRecord>>(new Map())
 
@@ -128,7 +127,6 @@ export function ReviewScreen({ request, onExit }: { request: ReviewRequest; onEx
 
   const next = () => {
     setAnswer(null)
-    setLevel(1)
     setIndex((i) => i + 1)
   }
 
@@ -175,7 +173,7 @@ export function ReviewScreen({ request, onExit }: { request: ReviewRequest; onEx
                   })
                 }
               />
-              <EvaluationDetail ev={answer.evaluation} label={answer.label} players={players} level={level} setLevel={setLevel} />
+              <EvaluationDetail ev={answer.evaluation} label={answer.label} />
               <div className="modal__buttons">
                 <button type="button" className="btn btn--riichi" autoFocus onClick={next}>
                   {index + 1 < queue.length ? '次の問題' : '結果を見る'}
