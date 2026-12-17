@@ -2364,6 +2364,10 @@ button {
   grid-area: hand;
   min-width: 0;
 }
+.quiz__row {
+  /* スマホの横画面だけ1行にまとめる。ほかの画面では中身をそのまま縦に並べる */
+  display: contents;
+}
 .quiz__main {
   grid-area: main;
   display: flex;
@@ -2570,17 +2574,19 @@ html.phone-land {
   /* 横画面の左右の安全領域（切り欠き・ホームバー） */
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --hand-tw: min(calc((var(--app-w) - var(--safe-l) - var(--safe-r) - 40px) / 15.6), calc(var(--app-h) * 0.125));
+  /* 左の列（局の情報・AI評価。上から下まで）の位置と幅 */
+  --side-l: calc(var(--safe-l) + 8px);
+  --side-w: clamp(220px, calc(var(--app-w) * 0.28), 300px);
+  /* 卓と手牌を置ける範囲：左の列の右から右端まで */
+  --area-l: calc(var(--side-l) + var(--side-w) + 8px);
+  --area-w: calc(var(--app-w) - var(--area-l) - var(--safe-r) - 8px);
+  /* 手牌は卓の下に、卓と同じ範囲の幅で並べる（14枚＋ツモ牌の隙間） */
+  --hand-tw: min(calc((var(--area-w) - 24px) / 15.4), calc(var(--app-h) * 0.125));
   --meld-tw: calc(var(--hand-tw) * 0.7);
   /* 手牌の段の高さ（牌の高さ＋選んだ牌が浮く分） */
   --hand-h: calc(var(--hand-tw) * (var(--tile-ratio) + 0.32) + 4px);
-  /* 右の列（局の情報・AI評価）の幅 */
-  --side-w: clamp(220px, calc(var(--app-w) * 0.3), 300px);
-  /* 卓を置ける範囲：左端から右の列の手前まで */
-  --area-l: calc(var(--safe-l) + 4px);
-  --area-w: calc(var(--app-w) - var(--area-l) - var(--side-w) - var(--safe-r) - 16px);
-  /* 卓の一辺（真上から見た正方形）：下の 15% は手牌に重ねる。卓を置ける範囲の幅にも収める */
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), var(--area-w));
+  /* 卓の一辺：下の 15% は手牌に重ねる。傾けると手前の辺が約1.15倍に広がるので、その分を範囲の幅に収める */
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--area-w) / 1.15));
 }
 html.phone-rotated {
   --safe-l: env(safe-area-inset-top, 0px);
@@ -2602,11 +2608,11 @@ html.phone-land .game {
   background: var(--bg);
 }
 
-/* 右の列の上：局・音・速さ・終了 ／ その下：供託・残り枚数・ドラ・配牌 */
+/* 左の列の上：局・音・速さ・終了 ／ その下：供託・残り枚数・ドラ・配牌 */
 html.phone-land .topbar {
   position: absolute;
   top: 6px;
-  right: calc(var(--safe-r) + 8px);
+  left: var(--side-l);
   width: var(--side-w);
   z-index: 16;
   display: grid;
@@ -2681,7 +2687,7 @@ html.phone-land .save-error {
   max-width: calc(var(--app-w) * 0.50);
 }
 
-/* 卓：真上から見た正方形を、右の列の左側の中央、画面の上端から置く */
+/* 卓：左の列の右側の中央、画面の上端から置く */
 html.phone-land .table-area {
   position: absolute;
   inset: 0;
@@ -2697,7 +2703,7 @@ html.phone-land .board {
   /* 奥の辺を画面の上端に合わせたまま傾ける（傾けて低くなった分、上に隙間を作らない） */
   transform-origin: 50% 0;
   margin: 0;
-  left: calc(var(--area-l) + (var(--area-w) - var(--board-s)) / 2);
+  left: calc(var(--area-l) + (var(--area-w) - var(--S)) / 2);
 }
 
 /* 卓の下端は手牌に隠れるので、下側の2人の表示を上げる */
@@ -2706,15 +2712,16 @@ html.phone-land .player-plate--1 {
   bottom: 16cqw;
 }
 
-/* 手牌：画面の下いっぱいに（卓の下端に重ねる） */
+/* 手牌：卓の下に、卓と同じ範囲の幅で（卓の下端に重ねる） */
 html.phone-land .controls {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: var(--area-l);
+  right: calc(var(--safe-r) + 8px);
   bottom: 0;
   z-index: 12;
   display: block;
-  padding: 0 calc(var(--safe-r) + 8px) 0 calc(var(--safe-l) + 8px);
+  padding: 0;
+  width: auto;
   pointer-events: none;
 }
 html.phone-land .hand-row {
@@ -2743,8 +2750,8 @@ html.phone-land .my-melds .melds {
 /* 操作ボタン：手牌の右上に大きく ／ 案内文：手牌の左上に */
 html.phone-land .action-bar {
   position: absolute;
-  left: calc(var(--safe-l) + 10px);
-  right: calc(var(--safe-r) + var(--side-w) + 16px);
+  left: 2px;
+  right: 2px;
   bottom: calc(var(--hand-h) + 4px);
   width: auto;
   min-height: 0;
@@ -2784,13 +2791,13 @@ html.phone-land .action-bar .btn {
   letter-spacing: 0.08em;
 }
 
-/* AI評価：右の列に常に出す（局の情報の下から手牌の上まで）。見出しを押すと畳める */
+/* AI評価：左の列に常に出す（局の情報の下から画面の下まで）。見出しを押すと畳める */
 html.phone-land .side {
   position: absolute;
   top: 68px;
-  right: calc(var(--safe-r) + 8px);
+  left: var(--side-l);
   width: var(--side-w);
-  max-height: calc(var(--app-h) - 68px - var(--hand-h) - 6px);
+  max-height: calc(var(--app-h) - 68px - 8px);
   z-index: 14;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -2800,7 +2807,7 @@ html.phone-land .side {
   overscroll-behavior: contain;
 }
 html.phone-land .side:has(.eval:not(.is-collapsed)) {
-  height: calc(var(--app-h) - 68px - var(--hand-h) - 6px);
+  height: calc(var(--app-h) - 68px - 8px);
 }
 html.phone-land .eval__handle {
   cursor: pointer;
@@ -2834,7 +2841,7 @@ html.phone-land .eval__body {
   gap: 8px;
   font-size: 0.82rem;
 }
-/* 右の列は幅が狭いので、評価の中身を詰める */
+/* 左の列は幅が狭いので、評価の中身を詰める */
 html.phone-land .eval__handle .eval__summary {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2902,6 +2909,88 @@ html.phone-land .quiz__hand .win__hand {
 html.phone-land .quiz__main {
   gap: 6px;
 }
+/* 高さが足りないので、見出しと和了者、状況とドラ表示をそれぞれ1行に並べる */
+html.phone-land .quiz__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+html.phone-land .quiz__row > :last-child {
+  min-width: 0;
+}
+html.phone-land .quiz__main .win__who {
+  font-size: 0.95rem;
+}
+html.phone-land .quiz__title {
+  white-space: nowrap;
+}
+html.phone-land .quiz__main .result-banner {
+  font-size: 1.4rem;
+}
+/* 答えた後：役が多くてもスクロールせずに見えるよう、役を2列（7つ以上なら3列）に並べ、
+   「符の内訳」・点数の合計・「結果へ」を1行にする */
+html.phone-land .quiz__reveal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-auto-flow: row dense;
+  align-items: center;
+  gap: 5px 10px;
+}
+html.phone-land .quiz__reveal > * {
+  grid-column: 1 / -1;
+}
+html.phone-land .quiz__reveal > .fu-details {
+  grid-column: 1;
+}
+html.phone-land .quiz__reveal > .win__total {
+  grid-column: 2;
+}
+html.phone-land .quiz__reveal > .modal__buttons {
+  grid-column: 3;
+}
+html.phone-land .quiz__reveal .yaku:has(li:nth-child(7)) {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 10px;
+  font-size: 0.74rem;
+}
+html.phone-land .quiz .fact {
+  padding: 1px 8px;
+  font-size: 0.76rem;
+}
+html.phone-land .quiz__verdict {
+  font-size: 1rem;
+}
+html.phone-land .result-card .yaku {
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  font-size: 0.8rem;
+}
+html.phone-land .result-card .yaku li {
+  padding: 1px 0;
+}
+html.phone-land .quiz__reveal .win__total {
+  gap: 6px;
+}
+html.phone-land .quiz__reveal .win__points {
+  font-size: 1.5rem;
+}
+html.phone-land .quiz__reveal .fu-details {
+  font-size: 0.8rem;
+}
+html.phone-land .quiz__reveal .modal__buttons {
+  margin-top: 0;
+}
+html.phone-land .quiz__reveal .modal__buttons .btn {
+  min-height: 38px;
+  width: auto;
+  min-width: 0;
+  padding-inline: 18px;
+}
+html.phone-land .quiz__reveal .win__total {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 html.phone-land .quiz__question {
   font-size: 0.95rem;
 }
@@ -2910,7 +2999,7 @@ html.phone-land .score-grid {
 }
 html.phone-land .score-cell {
   min-width: 58px;
-  min-height: 21px;
+  min-height: 20px;
   font-size: 0.74rem;
   padding: 1px 4px;
 }

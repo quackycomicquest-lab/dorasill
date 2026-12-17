@@ -233,21 +233,26 @@ function ScoreQuizCard({
   return (
     <div className="quiz">
       <div className="quiz__main">
-        <div className="quiz__title">
-          点数計算テスト{total > 1 ? `（${index + 1}/${total}）` : ''}
+        {/* スマホの横画面では、見出しと和了者・状況とドラ表示をそれぞれ1行に並べる（quiz__row） */}
+        <div className="quiz__row">
+          <div className="quiz__title">
+            点数計算テスト{total > 1 ? `（${index + 1}/${total}）` : ''}
+          </div>
+          <WinHeader win={win} players={players} />
         </div>
-        <WinHeader win={win} players={players} />
-        <div className="quiz__facts">
-          <span className="fact">{dealer ? '親' : '子'}</span>
-          <span className="fact">場風 {WIND_NAMES[round.wind]}</span>
-          <span className="fact">自風 {seatWind(win.seat, round.dealer)}</span>
-          {situational.map((s) => (
-            <span key={s} className="fact fact--accent">
-              {s}
-            </span>
-          ))}
+        <div className="quiz__row">
+          <div className="quiz__facts">
+            <span className="fact">{dealer ? '親' : '子'}</span>
+            <span className="fact">場風 {WIND_NAMES[round.wind]}</span>
+            <span className="fact">自風 {seatWind(win.seat, round.dealer)}</span>
+            {situational.map((s) => (
+              <span key={s} className="fact fact--accent">
+                {s}
+              </span>
+            ))}
+          </div>
+          <IndicatorRow doraIndicators={doraIndicators} uraIndicators={uraIndicators} />
         </div>
-        <IndicatorRow doraIndicators={doraIndicators} uraIndicators={uraIndicators} />
         {!chosen ? (
           <p className="quiz__question">
             この和了は何点？ 点数表のマスを選んでください。
