@@ -4,8 +4,11 @@
  *   npx tsx bench/flags-inbox.ts [--dir <フォルダ>] [--all]   … 新しく届いた判断を local-data/flags-inbox/pending.json にまとめる
  *   npx tsx bench/flags-inbox.ts --mark [<JSON>]              … その JSON の判断を「分析済み」として記録する（既定は pending.json）
  *
- * アプリの「Mac へ送る」で iCloud Drive（MahjongAnalyst フォルダ、または一番上）か ~/Downloads に保存されたファイルのうち、
- * 最も新しいものを読む。分析済みの記録（local-data/flags-ledger.json）にない判断と、
+ * 読むところは2つ。両方にある判断は、印を新しく書き換えた方を使う。
+ * - 自動で集めた分：アプリが Google スプレッドシートの受け取り口へ送った印（テスターの分も）。
+ *   受け取り口の URL と合言葉は local-data/flags-collect.json（{ "url": ..., "token": ... }）。無ければ読まない
+ * - アプリの「Mac へ送る」で iCloud Drive（MahjongAnalyst フォルダ、または一番上）か ~/Downloads に保存されたファイルのうち、最も新しいもの
+ * 分析済みの記録（local-data/flags-ledger.json）にない判断と、
  * 分析した後に理由・メモを書き換えた判断だけを取り出す。--all なら全件。
  * 個人の対局データなので local-data/ は git に入れない。
  */
@@ -16,11 +19,26 @@ import { fileURLToPath } from 'node:url'
 import { EVALUATOR_VERSION } from '../src/engine/evaluator/types'
 import type { FlagRecord, StoredEvaluation } from '../src/storage/db'
 
+interface Item {
+  flag: FlagRecord
+  record: StoredEvaluation
+  /** 自動で集めた分：送ってきた端末の番号 */
+  device?: string
+}
 interface Export {
   kind: string
   exportedAt: string
   engineVersion: string
-  items: { flag: FlagRecord; record: StoredEvaluation }[]
+  items: Item[]
+}
+/** 受け取り口（tools/flags-collector/Code.gs）が返す1件。古い順に並ぶ */
+interface Collected {
+  key: string
+  deleted?: boolean
+  flag?: FlagRecord
+  record?: StoredEvaluation | null
+  device: string
+  receivedAt: string
 }
 interface Ledger {
   /** `${gameId}:${decisionId}` → 分析した時点の印の中身（理由・メモ・復習の答え）・エンジン・日時 */
@@ -32,6 +50,7 @@ const LOCAL = join(ROOT, 'local-data')
 const LEDGER = join(LOCAL, 'flags-ledger.json')
 const INBOX = join(LOCAL, 'flags-inbox')
 const PENDING = join(INBOX, 'pending.json')
+const COLLECT = join(LOCAL, 'flags-collect.json')
 const ICLOUD = join(homedir(), 'Library/Mobile Documents/com~apple~CloudDocs')
 /** 探す場所：iCloud Drive の MahjongAnalyst フォルダ、iCloud Drive の一番上（フォルダを選ばずに保存した場合）、ダウンロード */
 const DEFAULT_DIRS = [join(ICLOUD, 'MahjongAnalyst'), ICLOUD, join(homedir(), 'Downloads')]
@@ -59,6 +78,22 @@ if (args[0] === '--mark') {
   process.exit(0)
 }
 
+/** 自動で集めた分を読み、判断ごとに最後の状態にする（印を外した判断は除く） */
+async function fetchCollected(): Promise<{ items: Item[]; devices: number } | null> {
+  if (!existsSync(COLLECT)) return null
+  const { url, token } = JSON.parse(readFileSync(COLLECT, 'utf8')) as { url: string | null; token: string }
+  if (!url) return null
+  const res = await fetch(`${url}?token=${encodeURIComponent(token)}`)
+  const body = (await res.json()) as { ok: boolean; error?: string; items?: Collected[] }
+  if (!body.ok || !body.items) throw new Error(`受け取り口から読めませんでした（${body.error ?? res.status}）`)
+  const latest = new Map<string, Collected>()
+  for (const it of body.items) latest.set(it.key, it)
+  const items = [...latest.values()]
+    .filter((it) => !it.deleted && it.flag && it.record)
+    .map((it) => ({ flag: it.flag!, record: it.record!, device: it.device }))
+  return { items, devices: new Set(items.map((i) => i.device)).size }
+}
+
 const dirArg = args.indexOf('--dir')
 const dirs = dirArg >= 0 ? [args[dirArg + 1]] : DEFAULT_DIRS
 const candidates = dirs.flatMap((d) => {
@@ -70,15 +105,31 @@ const candidates = dirs.flatMap((d) => {
     return []
   }
 })
-if (candidates.length === 0) {
-  console.error(`要検証のファイル（mahjong-flags-*.json）が見つかりません：${dirs.join('、')}`)
+const collected = await fetchCollected()
+if (candidates.length === 0 && !collected) {
+  console.error(`要検証のファイル（mahjong-flags-*.json）が見つからず、自動で集める受け取り口（${COLLECT}）もありません：${dirs.join('、')}`)
   console.error('アプリの弱点分析の画面で「Mac へ送る」→「"ファイル"に保存」→ iCloud Drive の MahjongAnalyst を選んでください。')
   process.exit(1)
 }
 // 最新の書き出し（中身の exportedAt で比べ、同じならファイルの更新日時）
-const newest = candidates
+const newestFile = candidates
   .map((file) => ({ file, data: read(file), mtime: statSync(file).mtimeMs }))
   .sort((a, b) => b.data.exportedAt.localeCompare(a.data.exportedAt) || b.mtime - a.mtime)[0]
+// 2つを合わせる：同じ判断は、印を新しく書き換えた方
+const merged = new Map<string, Item>()
+for (const it of [...(newestFile?.data.items ?? []), ...(collected?.items ?? [])]) {
+  const prev = merged.get(key(it.flag))
+  if (!prev || prev.flag.updatedAt <= it.flag.updatedAt) merged.set(key(it.flag), it)
+}
+const newest = {
+  file: [newestFile?.file, collected && '受け取り口（自動で集めた分）'].filter(Boolean).join(' ＋ '),
+  data: {
+    kind: 'mahjong-analyst/flags',
+    exportedAt: newestFile?.data.exportedAt ?? new Date().toISOString(),
+    engineVersion: newestFile?.data.engineVersion ?? EVALUATOR_VERSION,
+    items: [...merged.values()],
+  } satisfies Export,
+}
 
 const ledger = loadLedger()
 const all = args.includes('--all')
@@ -89,7 +140,8 @@ const fresh = newest.data.items.filter(({ flag }) => {
 })
 writeFileSync(PENDING, JSON.stringify({ ...newest.data, items: fresh }))
 
-console.log(`最新の書き出し：${newest.file}`)
+console.log(`読んだところ：${newest.file}`)
+if (collected) console.log(`  自動で集めた分 ${collected.items.length}件（${collected.devices}台の端末から）`)
 console.log(`  書き出し ${newest.data.exportedAt}（アプリのエンジン ${newest.data.engineVersion} → 今 ${EVALUATOR_VERSION}）・全 ${newest.data.items.length}件`)
 console.log(`  分析済み ${newest.data.items.length - fresh.length}件 ／ 新しい・書き換えた判断 ${fresh.length}件 → ${PENDING}`)
 for (const { flag, record } of fresh) {
@@ -97,5 +149,7 @@ for (const { flag, record } of fresh) {
   const label = flag.answer ? `${flag.answer.label}（復習の答え）` : record.label
   const reasons = flag.reasons.length ? ` [${flag.reasons.join(',')}]` : ''
   const note = flag.note ? ` 「${flag.note}」` : ''
-  console.log(`  - ${record.roundLabel} ${label} ${ev.score ?? '—'}点（最善 ${ev.best?.label ?? '—'}・${ev.mode}）${reasons}${note}`)
+  const device = merged.get(key(flag))?.device
+  const from = device ? ` ＜端末 ${device.slice(0, 8)}＞` : ''
+  console.log(`  - ${record.roundLabel} ${label} ${ev.score ?? '—'}点（最善 ${ev.best?.label ?? '—'}・${ev.mode}）${reasons}${note}${from}`)
 }

@@ -47,6 +47,7 @@ npm run dev
 | `src/ui/` `src/workers/` | 対局画面・評価パネル・履歴・評価 Web Worker | 下記 |
 | `src/storage/` | 対局と打牌評価の保存（IndexedDB） | [storage-and-pwa.md](docs/storage-and-pwa.md) |
 | `src/plan/` | 無料版の回数（1日3回）と無制限版の購入コード | [plan.md](docs/plan.md) |
+| `src/collect/` | 要検証の印を Google スプレッドシートの受け取り口へ自動で送る（受け取り口は `tools/flags-collector/Code.gs`） | [flags-workflow.md](docs/flags-workflow.md) |
 
 ## 素材
 

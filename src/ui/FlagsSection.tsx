@@ -17,6 +17,7 @@ import {
   VERIFY_SIMULATIONS,
   type VerifySummary,
 } from '../engine/coach/flags'
+import { flagSyncEnabled, scheduleFlagSync } from '../collect/flagSync'
 import { EVALUATOR_VERSION } from '../engine/evaluator/types'
 import {
   deleteFlag,
@@ -127,6 +128,7 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
       setProgress({ done: n + 1, total: targets.length })
     }
     setProgress(null)
+    scheduleFlagSync()
   }
 
   /**
@@ -170,6 +172,7 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
       <div className="flags__head">
         <h2>⚑ 要検証の判断</h2>
         <span className="muted">{items.length}件</span>
+        {flagSyncEnabled() && <span className="muted small">開発者に自動で届きます</span>}
         <div className="flags__actions">
           <button
             type="button"
@@ -286,7 +289,9 @@ export function FlagsSection({ games }: { games: GameRecord[] }) {
                       className="btn btn--ghost btn--small flag-item__remove"
                       onClick={() => {
                         setItems((xs) => xs!.filter((x) => x !== it))
-                        deleteFlag(it.flag.gameId, it.flag.decisionId).catch(() => {})
+                        deleteFlag(it.flag.gameId, it.flag.decisionId)
+                          .then(() => scheduleFlagSync())
+                          .catch(() => {})
                       }}
                     >
                       外す

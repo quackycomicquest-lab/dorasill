@@ -3,6 +3,7 @@
  * 印をつけた判断は、弱点分析の画面でまとめて再評価・書き出しできる。
  */
 import { useState } from 'react'
+import { flagSyncEnabled, scheduleFlagSync } from '../collect/flagSync'
 import { deleteFlag, FLAG_REASONS, saveFlag, type FlagReason, type FlagRecord } from '../storage/db'
 
 export function FlagEditor({
@@ -26,7 +27,9 @@ export function FlagEditor({
 
   const persist = (next: FlagRecord) => {
     onChange(next)
-    saveFlag(next).catch((e: Error) => setError(`保存できませんでした（${e.message}）`))
+    saveFlag(next)
+      .then(() => scheduleFlagSync())
+      .catch((e: Error) => setError(`保存できませんでした（${e.message}）`))
   }
 
   if (!flag) {
@@ -43,7 +46,10 @@ export function FlagEditor({
         >
           ⚑ 要検証にする
         </button>
-        <span className="muted small">{hint}</span>
+        <span className="muted small">
+          {hint}
+          {flagSyncEnabled() && '印をつけた判断は、開発者にも自動で届きます。'}
+        </span>
         {error && <span className="eval__error small">{error}</span>}
       </div>
     )
@@ -63,7 +69,9 @@ export function FlagEditor({
           className="btn btn--ghost btn--small"
           onClick={() => {
             onChange(null)
-            deleteFlag(gameId, decisionId).catch((e: Error) => setError(`外せませんでした（${e.message}）`))
+            deleteFlag(gameId, decisionId)
+              .then(() => scheduleFlagSync())
+              .catch((e: Error) => setError(`外せませんでした（${e.message}）`))
           }}
         >
           印を外す

@@ -6,6 +6,8 @@
  * 項目は2列（Mac では1列のカード）に並べる。
  */
 import { useState } from 'react'
+import { scheduleFlagSync } from '../collect/flagSync'
+import { COLLECT_URL } from '../collect/config'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
 import { FREE_GAMES_PER_DAY } from '../plan/limit'
 import type { PlanState } from '../plan/usePlan'
@@ -103,6 +105,22 @@ export function SettingsScreen({
               onChange={(v) => onChange({ scoreQuiz: v === 'on' })}
             />
           </Field>
+          {COLLECT_URL !== null && (
+            <Field label="要検証を開発者に送る">
+              <Segmented
+                value={settings.sendFlags === false ? 'off' : 'on'}
+                options={[
+                  ['on', '送る'],
+                  ['off', '送らない'],
+                ]}
+                onChange={(v) => {
+                  onChange({ sendFlags: v === 'on' })
+                  // 「送る」に戻したら、送らなかった間の印もまとめて送る
+                  if (v === 'on') scheduleFlagSync()
+                }}
+              />
+            </Field>
+          )}
         </div>
 
         <PlanSection plan={plan} onRegister={onRegister} onRemove={onRemoveLicense} onLegal={onLegal} />
