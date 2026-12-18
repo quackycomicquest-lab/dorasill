@@ -2523,10 +2523,11 @@ html.phone-land {
   --meld-tw: calc(var(--hand-tw) * 0.7);
   /* 手牌の段の高さ（牌の高さ＋選んだ牌が浮く分） */
   --hand-h: calc(var(--hand-tw) * (var(--tile-ratio) + 0.32) + 4px);
-  /* 卓の一辺：下の 15% は手牌に重ねる。
-     奥の辺を軸に傾けると手前の辺は一辺の約1.56倍に広がって見える（.board は一辺の 0.95 倍なので、
-     ここでは 1.56 × 0.95 ≒ 1.5 で割る）。広がった手前の辺が、卓を置ける範囲の幅に収まる大きさにする */
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--area-w) / 1.5));
+  /* 卓の一辺：卓を手前に引き寄せて大きく見せる。手前の縁は手牌の下や画面の外に出てよい（見えなくてよい）。
+     奥の辺を軸に傾けると手前の辺は一辺の約1.56倍に広がって見える。奥の辺と左右の河が卓を置ける範囲に
+     収まるよう、範囲の幅の 1/1.2 までにする（手前の辺の両端だけが範囲からはみ出す）。
+     自分の河の3段目の下端は、画面の上から一辺の約0.82倍の位置に来るので、それが手牌の上に収まる大きさまで */
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.82), calc(var(--area-w) / 1.2));
 }
 html.phone-rotated {
   /* 回すとアプリの左端がステータスバーの下になる。iOS はステータスバーの下に入った部分を
@@ -2906,7 +2907,7 @@ html.phone-land .quiz__hand .win__hand {
   --meld-tw: min(34px, calc((var(--app-w) - var(--safe-l) - var(--safe-r) - 70px) / 19));
 }
 html.phone-land .quiz__main {
-  gap: 6px;
+  gap: 4px;
 }
 /* 高さが足りないので、見出しと和了者、状況とドラ表示をそれぞれ1行に並べる */
 html.phone-land .quiz__row {
@@ -2958,7 +2959,8 @@ html.phone-land .quiz .fact {
   font-size: 0.76rem;
 }
 html.phone-land .quiz__verdict {
-  font-size: 1rem;
+  font-size: 0.88rem;
+  line-height: 1.25;
 }
 html.phone-land .result-card .yaku {
   grid-template-columns: 1fr 1fr;
@@ -2981,7 +2983,7 @@ html.phone-land .quiz__reveal .modal__buttons {
   margin-top: 0;
 }
 html.phone-land .quiz__reveal .modal__buttons .btn {
-  min-height: 38px;
+  min-height: 34px;
   width: auto;
   min-width: 0;
   padding-inline: 18px;
@@ -3008,6 +3010,48 @@ html.phone-land .score-limits .score-cell {
 }
 html.phone-land .score-limits {
   padding-top: 19px;
+}
+/* 子のツモは「1300-2600」のように点数が長く、表が横に広い。左の列（和了者・問題文）が狭くならないよう、
+   表の余白をなくし、満貫以上の欄は名前の下に点数を置く2行にして細くする */
+html.phone-land .score-table {
+  padding: 0;
+  gap: 2px;
+}
+/* 縦も足りないので、表の1行を20px に揃え、見出しを小さくする（11段の表と和了形が1画面に入る高さ） */
+html.phone-land .score-table__caption {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+html.phone-land .score-grid .score-cell {
+  line-height: 1.1;
+  min-height: 19px;
+  min-width: 0;
+  padding: 1px 2px;
+  font-size: 0.7rem;
+}
+html.phone-land .score-grid th {
+  padding: 0 2px;
+}
+/* iPhone はノッチの余白で左の列が 190px ほどになる。見出しを小さくして「ツモ　あなた」と1行に入れる */
+html.phone-land .quiz__title {
+  padding: 1px 10px;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+html.phone-land .score-limits .score-cell {
+  min-width: 0;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  padding: 2px 6px;
+}
+/* 見出しと「ツモ　あなた」が1行に入らなければ、2行に折り返す（重ねて潰さない） */
+html.phone-land .quiz__row {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+html.phone-land .quiz__row .win__header {
+  white-space: nowrap;
 }
 
 
@@ -3837,6 +3881,11 @@ html.phone-land .problem__name {
 
 /* iPhone（横画面）：操作バーは画面の下端に小さく。手牌はその上で、対局画面と同じく卓の手前に重ねる
    （卓の手前の縁は手牌に隠れてよい） */
+/* 検討画面は手牌の下に操作バーがあり、手牌が対局画面より上に来る。対局画面と同じく卓を大きくすると
+   自分の河の2段目から手牌に隠れるので、卓は手前の辺が範囲の幅に収まる大きさのままにする */
+html.phone-land .game--replay {
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--area-w) / 1.5));
+}
 html.phone-land .game--replay .replay-bar {
   width: fit-content;
   margin: 0 auto 2px;
