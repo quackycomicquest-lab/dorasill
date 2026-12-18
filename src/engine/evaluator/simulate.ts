@@ -18,11 +18,15 @@
  *   （役牌のポン以外は鳴いた後が2向聴以内のとき。チーは上家の捨て牌だけ。立直中・脅威があって遠いときは鳴かない）
  *   鳴いたらすぐ打牌し、間の打ち手を飛ばして手番が進む
  * - 脅威（立直・2副露以上）があり2向聴以上なら、最も安全な牌を切って降りる
+ * - 脅威があって聴牌（立直していない）なら、聴牌を保てる打牌ごとに「聴牌を続ける見込み（和了の見込み × 和了点 ＋ 聴牌料）」と
+ *   「その牌の放銃率 × 放銃したときの失点」を比べ、差が最も大きい打牌を選ぶ。どれも損なら降りる（聴牌に取るときも同じ）
+ * - 脅威がなくダマで聴牌しているときは、待ちが良くなる（見込みが1割以上増える）ツモなら待ちを替える（手変わり）。
+ *   門前で待ちを替えたら、そこで立直する
  * - 脅威があって1向聴なら、向聴数を保てる牌のうち安全なものを切る（回し打ち）。それが危険なら降りる
  *   （立直が2人以上なら、ほぼ現物でしか回さず、聴牌に取るために危険な牌も切らない）
  * - 立直者がいるとき、立直の後に誰かが切って通った牌は、その立直者には以後安全（現物）になる
  * - 役のない仕掛け（形式聴牌）は和了できず、脅威が見えたら降りる。流局時の聴牌料は「他家の立直が出なかった割合」だけ見込む
- * - 門前で聴牌したら立直（立直後はツモ切り）。ただし打牌時点で聴牌の候補は、その候補の立直・ダマのまま進める
+ * - 門前で聴牌したら立直（立直後はツモ切り）。ただし打牌時点で聴牌の候補は、その候補の立直・ダマのまま進める（手変わりで待ちを替えたら立直する）
  */
 
 import { damaRonRate, drawPayment, riichiBonusRate, ronRate } from '../calibration/calibration'
@@ -124,6 +128,17 @@ const ONE_SHANTEN_PUSH_LIMIT_MULTI = 0.01
 
 const isYaochu = (k: TileKind) => k >= 27 || k % 9 === 0 || k % 9 === 8
 
+/** ダマの聴牌で待ちを替えるのは、聴牌を続ける見込みがこの倍率以上に増えるとき（同じくらいの形を行き来しないため） */
+const WAIT_CHANGE_GAIN = 1.1
+const WAIT_VALUE_CACHE_LIMIT = 50_000
+
+/** 聴牌の形の待ち1つと、その牌で和了したときの点（ロン・ツモ。役がなければ 0） */
+interface WaitValue {
+  w: TileKind
+  ron: number
+  tsumo: number
+}
+
 /**
  * 余った字牌の対子：対子が3組以上あり、断幺九を狙える（副露が中張牌だけ・么九牌が3枚以下）とき、
  * 役牌でない字牌の対子は雀頭の候補として余っているので、先に崩す（役立ち度から引く）
@@ -161,6 +176,9 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
   const poolCount = new Int8Array(KIND_COUNT)
   for (const k of setup.pool) poolCount[k]++
   const effCache = effectiveCacheOf(setup)
+  /** 聴牌の形ごとの待ちと和了点。和了点は赤5（候補ごとに違う）で変わるので、この候補の試行どうしで使い回す */
+  const waitValueCache = new Map<string, WaitValue[]>()
+  const keeperCache = new Map<string, TileKind[]>()
 
   for (let i = 0; i < n; i++) {
     const rng = createRng(seed + i * 7919)
@@ -183,8 +201,9 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     let menzen = initialMenzen
     const meldKinds: TileKind[][] = melds.map((m) => m.tiles.map((t) => t.kind))
     let shanten = fastShanten(c, meldCount)
-    // 最初から聴牌している候補は「立直するか」をこの打牌で決めているので、途中で立直しない
+    // 最初から聴牌している候補は「立直するか」をこの打牌で決めているので、途中で立直しない（手変わりで待ちを替えたら立直する）
     const decidedAtStart = shanten === 0
+    let waitChanged = false
     let riichi = cand.riichi
     let stickWeight = riichi ? 1 : 0 // 立直棒を払っている確率の重み
     const furiten = new Set<TileKind>(setup.riverKinds)
@@ -239,6 +258,82 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       const ok = hasYakuWait()
       c[draw]++
       return ok
+    }
+    /**
+     * 14枚の手から k を切って聴牌（立直せず）を続けたときの見込み（点）。
+     * 残りのツモ・他家の打牌で和了る確率を待ちの残り枚数から見積もり、和了点を掛ける。
+     * 流局まで聴牌のまま残れば、聴牌料とノーテン罰符の差も入る。
+     * 押し引き（放銃の損と比べる）と、ダマの手変わり（見込みの大きい待ちを選ぶ）に使う
+     */
+    const tenpaiGain = (k: TileKind, t: number): number => {
+      c[k]--
+      const key = `${c.join('')}|${meldKinds.map((m) => m.join(',')).join('/')}|${menzen ? 1 : 0}`
+      let waits = waitValueCache.get(key)
+      if (!waits) {
+        waits = []
+        for (const w of waitingKinds(c, meldCount)) {
+          if (c[w] >= 4) continue
+          c[w]++
+          waits.push({
+            w,
+            ron: winValue(setup, cand, melds, menzen, c, w, false, false),
+            tsumo: winValue(setup, cand, melds, menzen, c, w, true, false),
+          })
+          c[w]--
+        }
+        if (waitValueCache.size >= WAIT_VALUE_CACHE_LIMIT) waitValueCache.clear()
+        waitValueCache.set(key, waits)
+      }
+      c[k]++
+      // フリテン（切る牌・河にある牌が待ち）ならツモだけ
+      const ronRate = waits.some((x) => x.w === k || furiten.has(x.w)) ? 0 : menzen ? RON_RATE_DAMA_CLOSED : RON_RATE_DAMA_OPEN
+      let chance = 0 // 1巡あたりの和了の見込み × 見えていない牌の数
+      let points = 0 // 同じく × 和了点
+      for (const x of waits) {
+        const a = avail(x.w) // c はツモ牌を含む14枚なので、切る k の分も含めて正しい残り枚数になる
+        if (x.tsumo > 0) {
+          chance += a
+          points += a * x.tsumo
+        }
+        if (x.ron > 0) {
+          chance += a * 3 * ronRate
+          points += a * 3 * ronRate * x.ron
+        }
+      }
+      const unseen = Math.max(1, setup.pool.length - idx)
+      const win = Math.min(0.9, chance / unseen)
+      // 他家の和了で局が終わる見込み（1巡に3回の打牌）
+      const end = Math.min(0.9, 3 * (setup.otherEndHazard[t + 1] ?? 0) * (setup.damaHazardFactor[menzen ? 0 : 1][t + 1] ?? 1))
+      const turnsLeft = Math.max(0, setup.ownTurns - t - 1)
+      const stay = Math.max(0, 1 - win - end)
+      const reach = stay ** turnsLeft
+      const turns = stay >= 1 ? turnsLeft : (1 - reach) / (1 - stay)
+      return (points / unseen) * turns + reach * (TENPAI_BONUS + NOTEN_PENALTY)
+    }
+    /** 聴牌を保てる打牌のうち「聴牌を続ける見込み − 放銃の損」が最も大きいもの（脅威がなければ放銃の損は見ない） */
+    const bestTenpaiDiscard = (options: TileKind[], t: number): { k: TileKind; net: number } | null => {
+      let best: { k: TileKind; net: number } | null = null
+      for (const k of options) {
+        const net = tenpaiGain(k, t) - (setup.hasThreat ? danger[k] * setup.dealInLoss[k] : 0)
+        if (!best || net > best.net) best = { k, net }
+      }
+      return best
+    }
+    /** 14枚の c から切っても聴牌が残る牌（形だけで決まるので、形ごとに覚えておく） */
+    const tenpaiKeepers = (): TileKind[] => {
+      const key = c.join('') + meldCount
+      const hit = keeperCache.get(key)
+      if (hit) return hit
+      const out: TileKind[] = []
+      for (let k = 0; k < KIND_COUNT; k++) {
+        if (c[k] === 0) continue
+        c[k]--
+        if (fastShanten(c, meldCount) === 0) out.push(k)
+        c[k]++
+      }
+      if (keeperCache.size >= WAIT_VALUE_CACHE_LIMIT) keeperCache.clear()
+      keeperCache.set(key, out)
+      return out
     }
     /** 最も安全な牌 */
     const safestTile = (): TileKind => {
@@ -390,6 +485,22 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
           // 役のない聴牌（形式聴牌）は和了できないので、脅威には降りる
           discard = safestTile()
           recompute = true
+        } else if (shanten === 0) {
+          // 聴牌（立直していない）。s14 === -1 は役なしで和了できなかった形で、ツモ牌を切れば聴牌は残る
+          // 脅威がないときは、ツモ牌が手の牌とつながらなければ待ちは変わらないので調べない（計算を軽くするため）
+          const best = setup.hasThreat || connects(c, draw) ? bestTenpaiDiscard(tenpaiKeepers(), t) : null
+          if (setup.hasThreat) {
+            // 押し引き：聴牌を続ける見込みが、放銃の損を上回る打牌があれば押す。なければ降りる
+            if (best && best.net >= 0) discard = best.k
+            else {
+              discard = safestTile()
+              recompute = true
+            }
+          } else if (best && best.k !== draw && best.net > tenpaiGain(draw, t) * WAIT_CHANGE_GAIN) {
+            // 手変わり：待ちが良くなるなら替える（ツモ切りより見込みが1割以上増えるとき）
+            discard = best.k
+            waitChanged = true
+          }
         } else if (setup.hasThreat && shanten === 1 && !advancing) {
           // 1向聴：向聴数を保てる牌のうち最も安全なもの（回し打ち）。それも危険なら降りる
           let keep = -1
@@ -422,7 +533,17 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
               c[k]++
             }
             discard = chooseAdvance(c, options, s14, meldCount, danger, avail, furiten, effCache)
-            if (setup.riichiCount >= 2 && danger[discard] > ONE_SHANTEN_PUSH_LIMIT_MULTI) {
+            const push = s14 === 0 && setup.hasThreat ? bestTenpaiDiscard(options, t) : null
+            if (push) {
+              // 脅威があって聴牌に取る：聴牌を続ける見込みが放銃の損を上回る打牌があれば取る。なければ降りる
+              if (push.net >= 0) {
+                discard = push.k
+                shanten = 0
+              } else {
+                discard = safestTile()
+                recompute = true
+              }
+            } else if (setup.riichiCount >= 2 && danger[discard] > ONE_SHANTEN_PUSH_LIMIT_MULTI) {
               // 立直2人以上：聴牌に取るために危険な牌を切るなら、降りる
               discard = safestTile()
               recompute = true
@@ -458,7 +579,7 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       passed(discard)
 
       // 門前で（新たに）聴牌したら立直する
-      if (!riichi && !decidedAtStart && menzen && shanten === 0 && t < setup.ownTurns - 1) {
+      if (!riichi && (!decidedAtStart || waitChanged) && menzen && shanten === 0 && t < setup.ownTurns - 1) {
         riichi = true
         stickWeight = alive
       }
@@ -596,6 +717,15 @@ function effectiveKinds(c: number[], s: number, meldCount: number, cache: Map<st
   if (cache.size >= EFFECTIVE_CACHE_LIMIT) cache.clear()
   cache.set(key, out)
   return out
+}
+
+/** ツモ牌 k（c に含む）が、手の他の牌と同じ牌・隣・一つ飛びでつながるか */
+function connects(c: number[], k: TileKind): boolean {
+  if (c[k] >= 2) return true
+  if (k >= 27) return false
+  const r = k % 9
+  for (const d of [-2, -1, 1, 2]) if (r + d >= 0 && r + d <= 8 && c[k + d] > 0) return true
+  return false
 }
 
 /** 試行番号と山の位置から決まる 0〜1 の値（候補が違っても同じ） */

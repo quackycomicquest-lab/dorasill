@@ -193,7 +193,8 @@ describe('鳴き・和了・九種九牌・立直判断の評価', () => {
     const e = evaluateDecision(view, { type: 'pass', seat: 0 }, opts)
     expect(e.best!.label).toBe('スキップ')
     const pon = e.candidates.find((c) => c.label.startsWith('ポン'))!
-    expect(pon.winRate).toBe(0)
+    // 待ちを替えて役を付ける（手変わり）ことがまれにあるので、ちょうど 0 ではない（v0.6.0）
+    expect(pon.winRate).toBeLessThan(0.01)
   })
 
   it('立直2人に対して、4枚目の字牌（完全な安全牌）を切る判断は高く評価される', () => {
