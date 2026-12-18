@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FREE_GAMES_PER_DAY, remainingToday } from './plan/limit'
+import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/limit'
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
 import { latestUnfinishedGame, listEvaluations, listGames, type GameRecord } from './storage/db'
@@ -242,6 +242,13 @@ function PlanLine({
     return (
       <button type="button" className="title__plan" onClick={onOpen}>
         無制限版（{plan.license.expires} まで）
+      </button>
+    )
+  }
+  if (!FREE_LIMIT_ENABLED) {
+    return (
+      <button type="button" className="title__plan" onClick={onOpen}>
+        今は対局の回数制限がありません
       </button>
     )
   }

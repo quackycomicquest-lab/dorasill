@@ -8,6 +8,12 @@
 
 export const FREE_GAMES_PER_DAY = 3
 
+/**
+ * 回数制限をかけるか。今は止めている（2026-12-18：作者が自分で打てなくなったため一時的に）。
+ * false の間は、購入コードがなくても無制限版と同じに扱う（usePlan）。戻すときは true にする。
+ */
+export const FREE_LIMIT_ENABLED = false
+
 /** 2つの時刻が、端末の時刻で同じ日か */
 export function sameLocalDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()

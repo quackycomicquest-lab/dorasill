@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { scheduleFlagSync } from '../collect/flagSync'
 import { COLLECT_URL } from '../collect/config'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
-import { FREE_GAMES_PER_DAY } from '../plan/limit'
+import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED } from '../plan/limit'
 import type { PlanState } from '../plan/usePlan'
 import { PurchaseNote } from './PurchaseNote'
 import { SOUND_LABELS, unlockAudio } from './sound'
@@ -204,6 +204,7 @@ function PlanSection({
         </p>
       ) : (
         <p>
+          {!FREE_LIMIT_ENABLED && <b>今は回数の制限を止めているので、無料版でも何回でも対局できます。</b>}
           無料版は1日{FREE_GAMES_PER_DAY}回まで対局できます（弱点分析・復習・対局履歴は回数に関係なく使えます）。無制限版は回数の制限がなくなります。
           {plan.expired && plan.license && <b> 購入コードの期限（{plan.license.expires}）が切れています。</b>}
 {' '}

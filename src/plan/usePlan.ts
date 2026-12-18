@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { checkLicense, type License } from './license'
+import { FREE_LIMIT_ENABLED } from './limit'
 
 const LICENSE_KEY = 'mahjong-analyst:license'
 
@@ -60,6 +61,7 @@ export function usePlan() {
     setPlan({ checked: true, license: null, expired: false })
   }, [])
 
-  const unlimited = plan.license !== null && !plan.expired
+  // 回数制限を止めている間は、だれでも無制限
+  const unlimited = !FREE_LIMIT_ENABLED || (plan.license !== null && !plan.expired)
   return { plan, unlimited, register, remove }
 }
