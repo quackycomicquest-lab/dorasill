@@ -21,8 +21,13 @@ export interface CalibrationData {
   games?: number
   rounds?: number
   profiles?: string[]
-  /** 脅威の種類 → 危険度の分類 → 放銃率 */
+  /**
+   * 脅威の種類 → 危険度の分類 → 放銃率。
+   * 分類だけの項目（'musuji-456'）と、残りの筋の本数の帯を付けた項目（'musuji-456@L3'、dangerKey）がある
+   */
   danger?: Record<ThreatType, Record<string, RateStat>>
+  /** 危険度の表だけを測り直したときの記録（bench/calibrate-merge.ts --danger-only） */
+  dangerSource?: { generatedAt: string; games: number; rounds: number }
   /** 放銃したときの平均失点 */
   dealInLoss?: Record<ThreatType, { dealer: number; nonDealer: number }>
   /** 当たり牌が他家から実際に切られる割合（見えていない牌を一様に並べた場合との比） */
@@ -95,28 +100,37 @@ export const DEFAULT_DANGER_PERCENT: Record<string, number> = {
 /** 副露の脅威は立直の何倍の危険度とみなすか（実測がない場合） */
 const DEFAULT_THREAT_SCALE: Record<ThreatType, number> = { riichi: 1, open3: 0.5, open2: 0.25 }
 
+/** 危険度の表の項目名：分類に、残りの筋の本数の帯（0〜3）を付けたもの。'musuji-456' と 3 → 'musuji-456@L3' */
+export function dangerKey(category: string, band: number): string {
+  return `${category}@L${band}`
+}
+
 /**
- * 分類の放銃率（%）。
- * 実測値（サンプル十分）→ 細分類を外した分類の実測値 → 既定値 の順に探す。
+ * 分類の放銃率（%）。band は残りの筋の本数の帯（danger.ts の sujiLinesBand）。省くと帯で分けない。
+ * 実測値（サンプル十分）を「細分類＋帯 → 分類＋帯 → 細分類 → 分類」の順に探し、なければ既定値を使う。
  */
-export function dangerPercent(type: ThreatType, category: string): number {
+export function dangerPercent(type: ThreatType, category: string, band?: number): number {
   const table = CALIBRATION.danger?.[type]
-  for (const cat of fallbackChain(category)) {
+  for (const cat of fallbackChain(category, band)) {
     const s = table?.[cat]
     if (s && s.n >= MIN_SAMPLES) return s.p * 100
   }
   // 副露の表に十分なデータがなければ、立直の表を縮小して使う
-  if (type !== 'riichi') return dangerPercent('riichi', category) * DEFAULT_THREAT_SCALE[type]
+  if (type !== 'riichi') return dangerPercent('riichi', category, band) * DEFAULT_THREAT_SCALE[type]
   for (const cat of fallbackChain(category)) {
     if (cat in DEFAULT_DANGER_PERCENT) return refineDefault(category, DEFAULT_DANGER_PERCENT[cat])
   }
   return DEFAULT_DANGER_PERCENT.unknown
 }
 
-/** 'musuji-28+onechance' → ['musuji-28+onechance', 'musuji-28'] */
-function fallbackChain(category: string): string[] {
+/**
+ * 'musuji-28+onechance' と帯 3 →
+ * ['musuji-28+onechance@L3', 'musuji-28@L3', 'musuji-28+onechance', 'musuji-28']
+ */
+function fallbackChain(category: string, band?: number): string[] {
   const i = category.indexOf('+')
-  return i < 0 ? [category] : [category, category.slice(0, i)]
+  const cats = i < 0 ? [category] : [category, category.slice(0, i)]
+  return band === undefined ? cats : [...cats.map((c) => dangerKey(c, band)), ...cats]
 }
 
 function refineDefault(category: string, base: number): number {

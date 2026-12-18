@@ -9,10 +9,10 @@
  * ここで隠し情報を使うのは集計のためだけで、評価・AI の実行時には使わない。
  */
 import { writeFileSync } from 'node:fs'
-import { dangerCategory, findThreats, seenCounts } from '../src/engine/ai/danger'
+import { dangerCategory, findThreats, openSujiLines, seenCounts, sujiLinesBand } from '../src/engine/ai/danger'
 import { createAiBot } from '../src/engine/ai/player'
 import { makeProfile, type AiProfile } from '../src/engine/ai/profile'
-import type { ThreatType } from '../src/engine/calibration/calibration'
+import { dangerKey, type ThreatType } from '../src/engine/calibration/calibration'
 import { MahjongGame } from '../src/engine/game/game'
 import type { Action, Seat } from '../src/engine/game/types'
 import { getPlayerView } from '../src/engine/game/view'
@@ -168,10 +168,13 @@ function recordDiscard(
   for (const t of visibleThreats) {
     const ronnable = ronnableWaits(game, t.seat)
     const dealer = t.seat === r.dealer
+    const band = sujiLinesBand(openSujiLines(t.safeKinds))
     for (const k of myKinds) {
       const cat = dangerCategory(k, t.safeKinds, seen, 3)
       const hit = ronnable.has(k) ? 1 : 0
       const keys = new Set([cat, cat.split('+')[0]])
+      // 残りの筋の本数の帯を付けた項目も数える（'musuji-456@L3' など）
+      if (cat !== 'genbutsu') for (const c of [...keys]) keys.add(dangerKey(c, band))
       if (cat !== 'genbutsu') keys.add('unknown')
       for (const key of keys) {
         const s = (raw.danger[t.type][key] ??= { n: 0, hits: 0 })

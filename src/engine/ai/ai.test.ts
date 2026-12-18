@@ -7,7 +7,8 @@ import type { PlayerView } from '../game/view'
 import { createRng } from '../game/wall'
 import { kindName, kindOf, parseHand, type PhysicalTile } from '../rules/tile'
 import { makeView } from '../testing/makeView'
-import { dangerCategory, findThreats, seenCounts, tileDanger } from './danger'
+import { dangerPercent } from '../calibration/calibration'
+import { dangerCategory, findThreats, openSujiLines, seenCounts, sujiLinesBand, tileDanger } from './danger'
 import { createAiBot, decide } from './player'
 import { DEFAULT_OPPONENTS, makeOpponents, makeProfile, PERSONALITY_IDS, randomOpponents } from './profile'
 
@@ -49,6 +50,30 @@ describe('危険度の推定', () => {
     // 3枚見えているだけなら単騎の可能性が残る
     const v3 = makeView({ hand: '123m456p789s12z345s', rivers: { 1: ['2z'], 2: ['6p*'] }, dora: '2z' })
     expect(dangerCategory(south, findThreats(v3)[0].safeKinds, seenCounts(v3), 3)).toBe('honor-s3')
+  })
+
+  it('残りの筋の本数：どちらかの端が現物の筋は消える', () => {
+    expect(openSujiLines(new Set())).toBe(18)
+    expect(openSujiLines(threat.safeKinds)).toBe(14) // 4m で 1-4m・4-7m、6p で 3-6p・6-9p が消える（1z は筋と無関係）
+    expect([18, 13, 12, 10, 9, 7, 6, 0].map(sujiLinesBand)).toEqual([0, 0, 1, 1, 2, 2, 3, 3])
+  })
+
+  it('同じ無スジでも、通った筋が多い（残りが少ない）ほど危険', () => {
+    // 河：1z 4m 6p（残り14本）と、さらに筋を通した河（残り6本以下）
+    const late = makeView({
+      hand: '123m456p789s1122z',
+      rivers: { 2: ['1z', '4m', '6p', '4s', '6s', '5m', '5p', '2s', '1m', '3m', '9p*'] },
+    })
+    const [t] = findThreats(late)
+    expect(openSujiLines(t.safeKinds)).toBeLessThanOrEqual(6)
+    const four = parseHand('4p')[0].kind // どちらの河でも無スジ4〜6
+    const early = tileDanger(four, threat, seen, 3)
+    expect(dangerCategory(four, t.safeKinds, seenCounts(late), 3)).toBe(dangerCategory(four, threat.safeKinds, seen, 3))
+    expect(tileDanger(four, t, seenCounts(late), 3)).toBeGreaterThan(early * 1.3)
+  })
+
+  it('帯の実測がない項目は、帯なしの分類の値に戻る', () => {
+    expect(dangerPercent('riichi', 'musuji-456', 9)).toBe(dangerPercent('riichi', 'musuji-456'))
   })
 
   it('初級は現物しか区別しない', () => {

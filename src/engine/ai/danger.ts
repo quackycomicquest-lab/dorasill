@@ -2,8 +2,8 @@
  * 放銃危険度の推定（AIプレイヤーの守備判断と打牌評価で共通に使う）
  *
  * プレイヤー視点（PlayerView）だけを使う。牌を「現物・スジ・無スジ・字牌の見え枚数・壁」などで分類し、
- * 分類ごとの放銃率（%）を返す。放銃率は AI 同士の大量対局で実測した値（calibration.json）を使い、
- * 実測がない分類は経験則の既定値を使う。
+ * 分類ごとの放銃率（%）を返す。強さ2以上は、まだ通っていない筋の本数（4つの帯）でも分ける。
+ * 放銃率は AI 同士の大量対局で実測した値（calibration.json）を使い、実測がない分類は経験則の既定値を使う。
  */
 
 import { dangerPercent, type ThreatType } from '../calibration/calibration'
@@ -104,6 +104,24 @@ export function dangerCategory(
   return cat
 }
 
+/**
+ * まだ通っていない両面の筋の本数（0〜18）。
+ * 筋は各色 1-4・2-5・3-6・4-7・5-8・6-9 の6本。どちらかの端が現物なら、その両面待ちはフリテンなので消える。
+ * 筋が減るほど、残った牌に当たりが集まる（AI 同士の実測で、同じ無スジでも残り13本以上と6本以下で約2倍）。
+ */
+export function openSujiLines(safeKinds: Set<TileKind>): number {
+  let lines = 0
+  for (let base = 0; base < 27; base += 9) {
+    for (let r = 0; r < 6; r++) if (!safeKinds.has(base + r) && !safeKinds.has(base + r + 3)) lines++
+  }
+  return lines
+}
+
+/** 残りの筋の本数を4つの帯に分ける（0：13本以上、1：10〜12本、2：7〜9本、3：6本以下） */
+export function sujiLinesBand(lines: number): number {
+  return lines >= 13 ? 0 : lines >= 10 ? 1 : lines >= 7 ? 2 : 3
+}
+
 /** 1人の相手に対する、ある牌の危険度（放銃率 %） */
 export function tileDanger(
   kind: TileKind,
@@ -111,7 +129,10 @@ export function tileDanger(
   seen: readonly number[],
   level: DefenseLevel,
 ): number {
-  return dangerPercent(threat.type, dangerCategory(kind, threat.safeKinds, seen, level))
+  const cat = dangerCategory(kind, threat.safeKinds, seen, level)
+  // 筋を読める強さ2以上は、残りの筋の本数でも分ける
+  const band = level >= 2 && cat !== 'genbutsu' ? sujiLinesBand(openSujiLines(threat.safeKinds)) : undefined
+  return dangerPercent(threat.type, cat, band)
 }
 
 /** 全ての脅威に対する危険度の合計（%） */

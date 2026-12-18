@@ -2,12 +2,18 @@
  * calibrate.ts の生データを合算し、src/engine/calibration/calibration.json を書き出す
  *
  *   npx tsx bench/calibrate-merge.ts raw1.json raw2.json ...
+ *   npx tsx bench/calibrate-merge.ts --danger-only raw1.json ...   … 危険度の表（danger）だけを書き換える
+ *
+ * ここで作らない項目（riichiAppear・otherWinLoss・damaTenpai・haipai。ほかの calibrate-*.ts が書く）は、今のファイルの値を残す。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { CalibrationData, ThreatType } from '../src/engine/calibration/calibration'
 import { emptyRaw, type RawCalibration } from './calibrate'
 
-const files = process.argv.slice(2)
+const dangerOnly = process.argv.includes('--danger-only')
+const files = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+const outFile = 'src/engine/calibration/calibration.json'
+const current = JSON.parse(readFileSync(outFile, 'utf8')) as CalibrationData
 if (files.length === 0) throw new Error('生データのファイルを指定してください')
 
 const total = emptyRaw()
@@ -100,6 +106,18 @@ const out: CalibrationData = {
     ),
   },
 }
-writeFileSync('src/engine/calibration/calibration.json', JSON.stringify(out, null, 2) + '\n')
-console.log(`${out.games}半荘・${out.rounds}局 → src/engine/calibration/calibration.json`)
-console.log(JSON.stringify({ ...out, danger: undefined }, null, 1))
+if (dangerOnly) {
+  // 危険度の表だけを差し替え、ほかの実測値（とその半荘数の記録）はそのまま残す
+  const next: CalibrationData = {
+    ...current,
+    danger,
+    dangerSource: { generatedAt: out.generatedAt!, games: out.games!, rounds: out.rounds! },
+  }
+  writeFileSync(outFile, JSON.stringify(next, null, 2) + '\n')
+  console.log(`危険度の表だけを更新：${out.games}半荘・${out.rounds}局 → ${outFile}`)
+} else {
+  const { dangerSource: _old, ...rest } = current
+  writeFileSync(outFile, JSON.stringify({ ...rest, ...out }, null, 2) + '\n')
+  console.log(`${out.games}半荘・${out.rounds}局 → ${outFile}`)
+  console.log(JSON.stringify({ ...out, danger: undefined }, null, 1))
+}
