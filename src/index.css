@@ -665,11 +665,12 @@ button {
   flex: none;
 }
 
-/* ------------------------------------------------------------------ 対局画面（Mac：横長） */
+/* ------------------------------------------------------------------ 対局画面（Mac：横長）
+   スマホと同じく、AI評価の列を左、卓を右に置く */
 
 .game {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: 380px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: var(--app-h);
 }
@@ -716,6 +717,8 @@ button {
   margin-left: 0;
 }
 .table-area {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -726,7 +729,9 @@ button {
   overflow: hidden;
 }
 .side {
-  border-left: 1px solid var(--line);
+  grid-column: 1;
+  grid-row: 2;
+  border-right: 1px solid var(--line);
   background: var(--panel);
   overflow-y: auto;
   min-height: 0;
@@ -995,8 +1000,11 @@ button {
 .board__edge {
   position: absolute;
   bottom: calc(var(--rim-w) + 0.9cqw);
-  left: 50%;
-  transform: translateX(-50%);
+  /* 手牌と鳴き牌の並びは、右端（その家から見て右。鳴き牌の側）を辺の 72% の位置にそろえる。
+     中央にそろえると、鳴くほど並びが角まで伸び、上家の鳴き牌が手前の角（手牌や評価欄の下）に隠れる。
+     右端を止めておけば、鳴いても奥の側へ伸びる（鳴きがないときはほぼ中央） */
+  right: 28%;
+  transform: translateZ(0);
   display: flex;
   align-items: flex-end;
   gap: 1.4cqw;
@@ -1060,6 +1068,82 @@ button {
 }
 .my-melds .melds {
   gap: 8px;
+}
+
+/* Mac などの横長の画面：スマホの横画面と同じ作りにする。
+   卓は対局欄の上端から置いて手前に倒し、手牌を下端に重ねて手前の縁を隠す。
+   案内文は手牌の左上、操作ボタンは手牌の右上に置き、自分の河にかぶせない */
+@media (orientation: landscape) and (min-width: 900px), (orientation: landscape) and (max-height: 540px) {
+  html:not(.phone-land) .table-area {
+    position: relative;
+    display: block;
+    padding: 0;
+    container-type: size;
+    /* 手牌の段の高さ（牌の高さ＋選んだ牌が浮く分＋余白）。検討画面は下に操作バーがあるぶん高い */
+    --hand-h: calc(var(--hand-tw) * (var(--tile-ratio) + 0.32) + 10px);
+    --controls-h: var(--hand-h);
+  }
+  html:not(.phone-land) .game--replay .table-area {
+    --controls-h: calc(var(--hand-h) + 44px);
+  }
+  html:not(.phone-land) .board {
+    /* 自分の河の3段目の下端は、上端から一辺の約0.86倍の位置に来る。それが手牌の上に収まり、
+       奥の辺と左右の河が対局欄の幅に収まる大きさにする（手前の辺の両端は欄の外に出てよい） */
+    --S: min(calc((100cqh - var(--controls-h) - 16px) / 0.86), calc(100cqw / 1.2));
+    position: absolute;
+    top: 8px;
+    left: calc((100cqw - var(--S)) / 2);
+    transform-origin: 50% 0;
+    margin: 0;
+  }
+  html:not(.phone-land) .controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 12;
+    gap: 0;
+    pointer-events: none;
+  }
+  html:not(.phone-land) .hand-row {
+    justify-content: center;
+    margin: 0 auto;
+    pointer-events: auto;
+  }
+  /* 自分の鳴き牌：スマホと同じく手牌の 0.7 倍にし、手牌と同じ高さに置く（画面の下端に付けない） */
+  html:not(.phone-land) .controls {
+    --meld-tw: calc(var(--hand-tw) * 0.7);
+  }
+  html:not(.phone-land) .my-melds {
+    padding-bottom: 6px;
+  }
+  html:not(.phone-land) .action-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--hand-h) + 4px);
+    width: auto;
+    min-height: 0;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: nowrap;
+    pointer-events: none;
+  }
+  html:not(.phone-land) .action-bar__status {
+    max-width: 28%;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 0.92);
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  html:not(.phone-land) .action-bar__status:empty {
+    display: none;
+  }
+  html:not(.phone-land) .action-bar__buttons {
+    justify-content: flex-end;
+    pointer-events: auto;
+  }
 }
 
 /* ------------------------------------------------------------------ 評価パネル */
@@ -1208,6 +1292,11 @@ button {
 }
 .compare tbody th {
   /* 項目名（シャンテン・平均打点など）は折り返さない */
+  white-space: nowrap;
+}
+/* 候補の表：数字の列と見出しは折り返さない（「−1点」が「−1／点」に割れない）。候補名の列だけが、まとまりごとに折り返す */
+.candidates th,
+.candidates td:not(:first-child) {
   white-space: nowrap;
 }
 .compare thead th,
@@ -1510,7 +1599,7 @@ button {
     left: 0;
     right: 0;
     bottom: 0;
-    border-left: none;
+    border-right: none;
     border-top: 1px solid var(--line);
     border-radius: 16px 16px 0 0;
     max-height: calc(var(--app-h) * 0.72);
@@ -3736,21 +3825,8 @@ html.phone-land .problem__name {
 }
 
 /* ------------------------------------------------------------------ 対局の振り返り（牌譜の再生）
-   対局画面と同じ並びで、AI評価の列を左に置く。手牌の上に、局・巡目・1手ずつ・判断へ飛ぶ操作バー */
+   対局画面と同じ並び（AI評価の列が左）。手牌の上に、局・巡目・1手ずつ・判断へ飛ぶ操作バー */
 
-.game--replay {
-  grid-template-columns: 380px minmax(0, 1fr);
-}
-.game--replay .table-area {
-  grid-column: 2;
-  grid-row: 2;
-}
-.game--replay .side {
-  grid-column: 1;
-  grid-row: 2;
-  border-left: none;
-  border-right: 1px solid var(--line);
-}
 .topbar__date {
   margin-left: 6px;
 }
