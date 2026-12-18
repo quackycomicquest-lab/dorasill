@@ -10,6 +10,7 @@
  * 箱の側面は <Sides /> で4枚置き、向きと色は CSS（.solid__side・.board__side など）で決める。
  */
 import type { CalledMeld, RiverTile, Seat } from '../engine/game/types'
+import type { PhysicalTile } from '../engine/rules/tile'
 import type { PlayerView } from '../engine/game/view'
 import { Tile, type TileSize, type TileSolid } from './Tile'
 import { seatWind } from './labels'
@@ -20,11 +21,13 @@ interface Props {
   players: PlayerInfo[]
   /** 手番の席 */
   activeSeat: Seat | null
+  /** 振り返り用：他家の手牌を表向きで見せる（席順。ツモった牌は右端に少し離して置く） */
+  openHands?: { hands: PhysicalTile[][]; drawn: { seat: Seat; tileId: number } | null }
 }
 
 const RIICHI_STICK = `${import.meta.env.BASE_URL}tiles/riichi-stick.png`
 
-export function Board({ view, players, activeSeat }: Props) {
+export function Board({ view, players, activeSeat, openHands }: Props) {
   const r = view.round
   return (
     <div className="board" aria-label="麻雀卓">
@@ -51,11 +54,15 @@ export function Board({ view, players, activeSeat }: Props) {
             <River river={p.river} last={view.lastDiscard?.seat === p.seat} />
             {pos !== 0 && (
               <div className="board__edge">
-                <div className="opp-hand" aria-label={`${players[p.seat].name}の手牌 ${p.handCount}枚`}>
-                  {Array.from({ length: p.handCount }, (_, i) => (
-                    <Tile key={i} tile={null} size="mini" solid="standing" />
-                  ))}
-                </div>
+                {openHands ? (
+                  <OpenHand hand={openHands.hands[p.seat]} drawnId={openHands.drawn?.seat === p.seat ? openHands.drawn.tileId : null} />
+                ) : (
+                  <div className="opp-hand" aria-label={`${players[p.seat].name}の手牌 ${p.handCount}枚`}>
+                    {Array.from({ length: p.handCount }, (_, i) => (
+                      <Tile key={i} tile={null} size="mini" solid="standing" />
+                    ))}
+                  </div>
+                )}
                 <Melds melds={p.melds} owner={p.seat} size="mini" solid="lying" />
               </div>
             )}
@@ -116,6 +123,24 @@ function River({ river, last }: { river: RiverTile[]; last: boolean }) {
           highlight={last && i === river.length - 1}
         />
       ))}
+    </div>
+  )
+}
+
+/** 表向きにした他家の手牌（理牌して、ツモった牌は右端） */
+function OpenHand({ hand, drawnId }: { hand: PhysicalTile[]; drawnId: number | null }) {
+  const rest = hand.filter((t) => t.id !== drawnId).sort((a, b) => a.kind - b.kind || Number(b.red) - Number(a.red))
+  const drawn = hand.find((t) => t.id === drawnId)
+  return (
+    <div className="opp-hand is-open">
+      {rest.map((t) => (
+        <Tile key={t.id} tile={t} size="mini" solid="lying" />
+      ))}
+      {drawn && (
+        <span className="opp-hand__drawn">
+          <Tile tile={drawn} size="mini" solid="lying" />
+        </span>
+      )}
     </div>
   )
 }

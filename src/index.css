@@ -3653,3 +3653,182 @@ html.phone-land .problem__name {
   color: var(--stance);
   font-weight: 800;
 }
+
+/* ------------------------------------------------------------------ 対局の振り返り（牌譜の再生）
+   対局画面と同じ並びで、AI評価の列を左に置く。手牌の上に、局・巡目・1手ずつ・判断へ飛ぶ操作バー */
+
+.game--replay {
+  grid-template-columns: 380px minmax(0, 1fr);
+}
+.game--replay .table-area {
+  grid-column: 2;
+  grid-row: 2;
+}
+.game--replay .side {
+  grid-column: 1;
+  grid-row: 2;
+  border-left: none;
+  border-right: 1px solid var(--line);
+}
+.topbar__date {
+  margin-left: 6px;
+}
+/* 表向きにした他家の手牌：寝かせた牌を並べ、ツモった牌は少し離す */
+.opp-hand.is-open {
+  align-items: flex-end;
+}
+.opp-hand__drawn {
+  margin-left: 0.8cqw;
+  transform-style: preserve-3d;
+  display: flex;
+}
+
+.replay-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgb(28 33 28 / 0.86);
+  color: #f3f1e8;
+  box-shadow: 0 4px 14px rgb(32 37 31 / 0.25);
+}
+.replay-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.replay-bar__group + .replay-bar__group {
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 0.18);
+}
+.replay-bar__label {
+  min-width: 4.2em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.replay-bar__btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.replay-bar__btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+.replay-bar__btn.is-primary {
+  color: var(--accent);
+}
+.replay-bar__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.replay-side__jumps {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.replay-side__jumps .btn {
+  flex: 1;
+  min-height: 32px;
+  padding: 2px 6px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.replay-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.replay-result p {
+  margin: 0;
+}
+.replay-result__deltas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.replay-result__deltas li {
+  display: contents;
+}
+.replay-result__deltas li.is-me span {
+  font-weight: 800;
+}
+
+/* 縦長の画面：評価の列は卓の下に並べ、ページごとスクロールする */
+@media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
+  html:not(.phone-land) .game--replay {
+    height: auto;
+    min-height: var(--app-h);
+  }
+  html:not(.phone-land) .game--replay .table-area {
+    flex: none;
+    padding-bottom: 10px;
+  }
+  html:not(.phone-land) .game--replay .side {
+    position: static;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* iPhone（横画面）：操作バーは手牌のすぐ上、卓の手前に重ねて小さく */
+html.phone-land .game--replay .replay-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--hand-h) + 2px);
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  pointer-events: auto;
+}
+html.phone-land .game--replay .replay-bar__group {
+  gap: 1px;
+}
+html.phone-land .game--replay .replay-bar__group + .replay-bar__group {
+  padding-left: 6px;
+}
+html.phone-land .game--replay .replay-bar__btn {
+  width: 28px;
+  height: 28px;
+}
+html.phone-land .game--replay .replay-bar__btn svg {
+  width: 16px;
+  height: 16px;
+}
+html.phone-land .game--replay .replay-bar__label {
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 0.7rem;
+}
+html.phone-land .game--replay .topbar__date {
+  display: none;
+}
