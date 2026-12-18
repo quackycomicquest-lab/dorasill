@@ -67,7 +67,18 @@ export interface CalibrationData {
    * どちらも AI 同士の配牌の中央値。評価の精度ごとに分ける。n は測った配牌の数
    */
   haipai?: Record<'full' | 'light', { fastWinRate: number; highWinValue: number }> & { n?: number }
+  /**
+   * 当たり牌が切られる割合を、待ちの牌の分類（ronCategory：聴牌者の河から見たスジ・無スジ・字牌の見え枚数）で分けた実測
+   * （bench/calibrate-ron.ts）。p は一様に並べた場合との比（1 を超えることもある）、n は実際に切られた回数。
+   * 'honor' は字牌の見え枚数をまとめた値。
+   * 測ってあるだけで、評価エンジンはまだ使っていない（使うと AI 相手の予測は少し良くなるが、Miai との一致は下がった。
+   * 誰を相手にした評価にするかを決めてから使う。docs/calibration.md）
+   */
+  ronByWait?: Record<RonState, Record<string, { p: number; n: number }>> & { games?: number; generatedAt?: string }
 }
+
+/** 聴牌者の状態：立直・門前のダマ・仕掛け */
+export type RonState = 'riichi' | 'dama' | 'open'
 
 /** 検証用：環境変数 MAHJONG_NO_CALIBRATION=1 なら実測値を使わず既定値だけで動かす（Node 実行時のみ） */
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env

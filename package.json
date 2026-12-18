@@ -17,6 +17,7 @@
     "eval-demo": "tsx bench/eval-demo.ts",
     "eval-timing": "tsx bench/eval-timing.ts",
     "calibrate": "for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate.ts ${GAMES:-1250} $((100000 + i * 100000)) calibration-raw/raw-$i.json & done; wait && tsx bench/calibrate-merge.ts calibration-raw/raw-*.json",
+    "calibrate:ron": "for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate-ron.ts run ${GAMES:-1000} $((2000000 + i * 10000)) calibration-raw/ron/raw-$i.json & done; wait && tsx bench/calibrate-ron.ts merge calibration-raw/ron/raw-*.json",
     "validate": "tsx bench/validate-evaluator.ts"
   },
   "dependencies": {

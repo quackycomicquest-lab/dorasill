@@ -105,6 +105,15 @@ export function dangerCategory(
 }
 
 /**
+ * 自分の待ちの牌の分類（当たり牌が切られる割合 ronByWait を引くのに使う）。
+ * 危険度の分類から「+nochance」などを除いたもの。safeKinds は聴牌者の河（立直後に通った牌を含む）、
+ * seen はだれからも見えている枚数（河・副露・ドラ表示牌。だれの手牌も含まない）
+ */
+export function ronCategory(kind: TileKind, safeKinds: Set<TileKind>, seen: readonly number[]): string {
+  return dangerCategory(kind, safeKinds, seen, 3).split('+')[0]
+}
+
+/**
  * まだ通っていない両面の筋の本数（0〜18）。
  * 筋は各色 1-4・2-5・3-6・4-7・5-8・6-9 の6本。どちらかの端が現物なら、その両面待ちはフリテンなので消える。
  * 筋が減るほど、残った牌に当たりが集まる（AI 同士の実測で、同じ無スジでも残り13本以上と6本以下で約2倍）。
