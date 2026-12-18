@@ -2846,11 +2846,11 @@ html.phone-land .wide-only {
   display: none;
 }
 html.phone-land .candidates {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
 }
 html.phone-land .candidates th,
 html.phone-land .candidates td {
-  padding: 2px 3px;
+  padding: 2px 2px;
 }
 html.phone-land .compare tbody th {
   font-size: 0.72rem;

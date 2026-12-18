@@ -185,7 +185,17 @@ function Details({
               <td>
                 <CandLabel label={c.label} />
               </td>
-              <td>{c.label === best.label ? '最善' : minus(Math.max(0, best.ev - c.ev))}</td>
+              <td>
+                {/* スマホでは「点」を出さない（−5,127点 のような4桁の差で表が評価欄からはみ出すため） */}
+                {c.label === best.label ? (
+                  '最善'
+                ) : (
+                  <>
+                    {minus(Math.max(0, best.ev - c.ev)).replace(/点$/, '')}
+                    <span className="wide-only">点</span>
+                  </>
+                )}
+              </td>
               <td>{pct(c.winRate)}</td>
               <td>{pct(c.dealInRate)}</td>
               <td>{c.shanten}</td>
