@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
+import { configDefaults } from 'vitest/config'
 
 /**
  * オフライン対応（仕様 §10-2「オフラインでも基本的な対局機能が利用できる」）
@@ -103,4 +104,6 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), serviceWorker()],
   worker: { format: 'es' },
+  // local-data/ は個人データと、手元に置いた他のプロジェクト（Miai の Mikiri など）。そこのテストは動かさない
+  test: { exclude: [...configDefaults.exclude, 'local-data/**'] },
 })
