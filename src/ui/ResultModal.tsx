@@ -268,7 +268,7 @@ function ScoreQuizCard({
             <div className={`quiz__verdict ${correct ? 'is-correct' : 'is-wrong'}`}>
               {correct
                 ? chosen.id === actualId || (chosen.limit && chosen.limit === LIMIT_NAMES[v.level])
-                  ? `◯ 正解（${answer}）`
+                  ? `◯ 正解（${answer}：${actualName}）`
                   : `◯ 正解（同じ点数のマス。この和了は ${actualName}）`
                 : `✕ 不正解（正解は ${answer}：${actualName}）`}
             </div>

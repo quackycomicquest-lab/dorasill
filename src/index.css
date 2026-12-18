@@ -2993,7 +2993,12 @@ html.phone-land .quiz__hand {
 html.phone-land .quiz__hand .win__hand {
   flex-wrap: nowrap;
   justify-content: center;
-  --meld-tw: min(34px, calc((var(--app-w) - var(--safe-l) - var(--safe-r) - 70px) / 19));
+  /* 19枚（槓4つ）でも、右端に「結果へ」（約80px）を置ける大きさ */
+  --meld-tw: min(34px, calc((var(--app-w) - var(--safe-l) - var(--safe-r) - 150px) / 19));
+}
+/* 答えた後は和了形を左に寄せ、右端を「結果へ」に空ける */
+html.phone-land .quiz:has(.quiz__reveal) .quiz__hand .win__hand {
+  justify-content: flex-start;
 }
 html.phone-land .quiz__main {
   gap: 4px;
@@ -3017,8 +3022,8 @@ html.phone-land .quiz__title {
 html.phone-land .quiz__main .result-banner {
   font-size: 1.4rem;
 }
-/* 答えた後：役が多くてもスクロールせずに見えるよう、役を2列（7つ以上なら3列）に並べ、
-   「符の内訳」・点数の合計・「結果へ」を1行にする */
+/* 答えた後：役が多くてもスクロールせずに見えるよう、役を2列に並べ（7つ以上なら文字を小さく）、
+   「符の内訳」と点数を1行にする（「結果へ」は下端の和了形の段の右端） */
 html.phone-land .quiz__reveal {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -3033,15 +3038,51 @@ html.phone-land .quiz__reveal > .fu-details {
   grid-column: 1;
 }
 html.phone-land .quiz__reveal > .win__total {
-  grid-column: 2;
+  grid-column: 2 / -1;
+}
+/* 「6翻20符（跳満）」は上の正誤の行に出ているので、ここでは点数だけにする（左の列は 220px ほどしかない） */
+html.phone-land .quiz__reveal .win__hanfu,
+html.phone-land .quiz__reveal .limit-badge {
+  display: none;
+}
+/* 「結果へ」は左の列に置かず、下端の和了形の段の右端に重ねる */
+html.phone-land .quiz {
+  position: relative;
 }
 html.phone-land .quiz__reveal > .modal__buttons {
-  grid-column: 3;
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  z-index: 3;
 }
+/* 役の翻数（1翻）は折り返さない。長い役名（門前清自摸和など）だけが折り返す */
+html.phone-land .result-card .yaku li {
+  gap: 4px;
+}
+html.phone-land .result-card .yaku li > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+/* 出てくる動きは拡大（transform）を使わず、透明度だけにする。transform が付いている間は
+   「結果へ」の置き場所の基準が答えの欄になり、一瞬だけ左の列に出てから右下へ飛ぶため */
+html.phone-land .quiz__reveal {
+  animation-name: fade-in-only;
+}
+@keyframes fade-in-only {
+  from {
+    opacity: 0;
+  }
+}
+/* 答えた後は、状況の札（立直・一発など）は下の役の一覧と同じなので隠し、縦の場所を役の一覧に回す */
+html.phone-land .quiz:has(.quiz__reveal) .fact--accent {
+  display: none;
+}
+/* 役が7つ以上：3列にすると長い役名（門前清自摸和など）が2行に折れて高くなるので、2列のまま文字と行を詰める */
 html.phone-land .quiz__reveal .yaku:has(li:nth-child(7)) {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 10px;
   font-size: 0.74rem;
+}
+html.phone-land .quiz__reveal .yaku:has(li:nth-child(7)) li {
+  padding: 0;
 }
 html.phone-land .quiz .fact {
   padding: 1px 8px;
