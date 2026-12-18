@@ -36,11 +36,6 @@
   --fair: var(--warn);
   --poor: var(--ng);
   --shadow: 0 1px 2px rgb(32 37 31 / 0.08);
-  /* 席の色（黄色・機能色と紛れない色。資格カレンダーのマイ資格の色と同じ） */
-  --seat-0: #2f7d8c;
-  --seat-1: #b0567a;
-  --seat-2: #3b6fd1;
-  --seat-3: #8a5a3c;
   /* 牌画像の縦÷横（tools/tiles/render3d.py の ASPECT。斜めから見た立体の牌なので、表面より縦に長い） */
   --tile-ratio: 1.5307;
   /* 真上から見た牌画像（public/tiles/top/）の縦÷横。3D の卓の上の牌の上面 */
@@ -860,6 +855,14 @@ button {
 .board .meld {
   transform-style: preserve-3d;
 }
+/* Safari（iPhone）は、transform を持たない包みの中で立体の空間を引き継がず、牌を平らに描く。
+   動かさない transform を付けて、鳴き牌・表向きの手牌も箱のまま描かせる */
+.opp-hand,
+.opp-hand__drawn,
+.board .melds,
+.board .meld {
+  transform: translateZ(0);
+}
 .board__layer--1 {
   transform: rotate(-90deg);
 }
@@ -1013,82 +1016,6 @@ button {
   align-items: flex-end;
 }
 
-/* 四隅のプレイヤー表示（自分は左下・下家は右下・対面は右上・上家は左上） */
-.player-plate {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 0.8cqw;
-  padding: 0.5cqw 1.4cqw 0.5cqw 0.5cqw;
-  border-radius: 999px;
-  background: var(--panel);
-  border: 0.2cqw solid var(--line-strong);
-  font-size: max(10px, 1.8cqw);
-  white-space: nowrap;
-  transition: box-shadow 0.2s ease;
-  /* フェルトから少し浮かせる（重なって見えなくならないように） */
-  transform: translateZ(0.3cqw);
-}
-.player-plate--0 {
-  left: calc(var(--rim-w) + 1cqw);
-  bottom: calc(var(--rim-w) + 1cqw);
-}
-.player-plate--1 {
-  right: calc(var(--rim-w) + 1cqw);
-  bottom: calc(var(--rim-w) + 1cqw);
-}
-.player-plate--2 {
-  right: calc(var(--rim-w) + 1cqw);
-  top: calc(var(--rim-w) + 1cqw);
-}
-.player-plate--3 {
-  left: calc(var(--rim-w) + 1cqw);
-  top: calc(var(--rim-w) + 1cqw);
-}
-.player-plate.is-active {
-  border-color: var(--glow);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 0.2cqw var(--glow);
-}
-.player-plate__text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-.player-plate__name {
-  font-weight: 700;
-}
-.player-plate__riichi {
-  color: var(--accent-ink);
-  font-weight: 800;
-  font-size: 0.85em;
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 3.8cqw;
-  height: 3.8cqw;
-  min-width: 22px;
-  min-height: 22px;
-  border-radius: 50%;
-  font-weight: 800;
-  color: #fff;
-  font-size: max(10px, 1.8cqw);
-}
-.avatar--0 {
-  background: var(--seat-0);
-}
-.avatar--1 {
-  background: var(--seat-1);
-}
-.avatar--2 {
-  background: var(--seat-2);
-}
-.avatar--3 {
-  background: var(--seat-3);
-}
-
 /* ------------------------------------------------------------------ 手牌・操作 */
 
 .controls {
@@ -1235,20 +1162,6 @@ button {
 .tone--poor {
   color: var(--poor);
 }
-.notes {
-  margin: 0;
-  padding-left: 1.3em;
-  line-height: 1.55;
-  font-size: 0.92rem;
-}
-.notes--good li::marker {
-  content: '◯ ';
-  color: var(--great);
-}
-.notes--improve li::marker {
-  content: '△ ';
-  color: var(--fair);
-}
 .tabs {
   display: flex;
   gap: 4px;
@@ -1307,6 +1220,11 @@ button {
 }
 .candidates tr.is-best td {
   background: var(--ok-soft);
+}
+/* 候補の名前：まとまり（「6筒」など）の途中では折り返さない */
+.cand-label > span {
+  display: inline-block;
+  white-space: nowrap;
 }
 /* 「ほかの○候補も見る」：文字だけのボタン */
 .candidates__more {
@@ -2265,6 +2183,11 @@ button {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+/* 局の結果の包み：ふだんは無いのと同じ（スマホの横画面だけ左右2列にする） */
+.result-card__main,
+.result-card__side {
+  display: contents;
+}
 .delta-chip {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -2726,12 +2649,6 @@ html.phone-land .board {
   left: calc(var(--area-l) + (var(--area-w) - var(--S)) / 2);
 }
 
-/* 卓の下端は手牌に隠れるので、下側の2人の表示を上げる */
-html.phone-land .player-plate--0,
-html.phone-land .player-plate--1 {
-  bottom: 16cqw;
-}
-
 /* 手牌：卓の下に、卓と同じ範囲の幅で（卓の下端に重ねる） */
 html.phone-land .controls {
   position: absolute;
@@ -2882,7 +2799,6 @@ html.phone-land .score__value {
   font-size: 1.8rem;
 }
 html.phone-land .eval__headline,
-html.phone-land .notes,
 html.phone-land .haipai-line {
   font-size: 0.8rem;
 }
@@ -2905,15 +2821,6 @@ html.phone-land .eval__headline {
 html.phone-land .eval__choice {
   display: none;
 }
-html.phone-land .eval__loss,
-html.phone-land .eval__headline .eval__total {
-  flex: 1 1 100%;
-  font-size: 0.8rem;
-}
-html.phone-land .notes {
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
 /* 詳細の表：見出しの列は折り返さず、数字を小さく詰める */
 html.phone-land .level {
   font-size: 0.78rem;
@@ -2928,6 +2835,14 @@ html.phone-land .compare th,
 html.phone-land .candidates th,
 html.phone-land .candidates td {
   white-space: nowrap;
+}
+/* 候補の名前（チー（6筒7筒＋8筒） → 9筒切り など）は、まとまりごとに折り返す（最長でも1まとまり約5文字） */
+html.phone-land .compare thead th,
+html.phone-land .candidates td:first-child {
+  white-space: normal;
+}
+html.phone-land .wide-only {
+  display: none;
 }
 html.phone-land .candidates {
   font-size: 0.72rem;
@@ -3096,6 +3011,138 @@ html.phone-land .score-limits {
 }
 
 
+/* 局の結果：高さが足りないので、左に和了の内容、右に点数の移動と「次の局へ」を並べて1画面に収める。
+   和了1つは「見出し・点数」「和了形」「役（3列）・ドラ表示」の3段。役10個・ダブロンでもスクロールしない高さ */
+html.phone-land .result-card--round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 10px 16px;
+  width: 100%;
+}
+html.phone-land .result-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+html.phone-land .result-card__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+html.phone-land .result-card--round .deltas-grid {
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+html.phone-land .result-card--round .delta-chip {
+  padding: 5px 10px;
+  font-size: 0.9rem;
+}
+html.phone-land .result-card--round .modal__buttons .btn {
+  width: 100%;
+  min-height: 44px;
+}
+html.phone-land .result-card--round .win {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head total'
+    'hand hand'
+    'yaku ind';
+  align-items: center;
+  gap: 4px 12px;
+}
+html.phone-land .result-card--round .win + .win {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+html.phone-land .result-card--round .win__header {
+  grid-area: head;
+  gap: 10px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+html.phone-land .result-card--round .result-banner {
+  font-size: 1.5rem;
+}
+html.phone-land .result-card--round .win__who {
+  font-size: 0.95rem;
+}
+html.phone-land .result-card--round .win__total {
+  grid-area: total;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
+}
+html.phone-land .result-card--round .win__points {
+  font-size: 1.6rem;
+}
+html.phone-land .result-card--round .win__hanfu {
+  font-size: 0.95rem;
+}
+html.phone-land .result-card--round .win__hand {
+  grid-area: hand;
+  flex-wrap: nowrap;
+  --meld-tw: min(28px, calc((var(--app-w) - var(--safe-l) - var(--safe-r) - 290px) / 19));
+}
+html.phone-land .result-card--round .win__indicators {
+  grid-area: ind;
+  align-self: start;
+  justify-content: flex-end;
+  max-width: 170px;
+  font-size: 0.7rem;
+}
+/* ダブロンの2人目は、ドラ表示が同じなので出さない */
+html.phone-land .result-card--round .win + .win .win__indicators {
+  display: none;
+}
+html.phone-land .result-card--round .yaku {
+  grid-area: yaku;
+  align-self: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 12px;
+  font-size: 0.76rem;
+}
+html.phone-land .result-card--round .yaku li {
+  gap: 4px;
+  white-space: nowrap;
+}
+html.phone-land .result-card--round .draw p {
+  margin-top: 6px;
+}
+
+/* 対局終了：左に順位、右に振り返りとボタン */
+html.phone-land .result-card--final {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 10px 18px;
+  width: 100%;
+}
+html.phone-land .result-card--final .result-card__main,
+html.phone-land .result-card--final .result-card__side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+html.phone-land .result-card--final .result-card__side {
+  justify-content: space-between;
+}
+html.phone-land .result-card--final .result-banner {
+  font-size: 1.5rem;
+}
+html.phone-land .result-card--final .ranking li {
+  padding: 6px 12px;
+}
+html.phone-land .result-card--final .report {
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+html.phone-land .result-card--final .report h3 {
+  margin-top: 0;
+}
+
 /* 縦長の画面では、点数表を説明の下に置き、満貫以上の欄を表の下に並べる */
 @media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
   html:not(.phone-land) .quiz {
@@ -3135,16 +3182,6 @@ html.phone-land .score-limits {
   html:not(.phone-land) .score-limits .score-cell {
     min-width: 0;
   }
-}
-
-/* 機会損失の累計 */
-.eval__total {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.eval__total b {
-  font-variant-numeric: tabular-nums;
-  color: var(--poor);
 }
 
 /* 要検証の印 */
@@ -3798,12 +3835,11 @@ html.phone-land .problem__name {
   }
 }
 
-/* iPhone（横画面）：操作バーは手牌のすぐ上、卓の手前に重ねて小さく */
+/* iPhone（横画面）：操作バーは画面の下端に小さく。手牌はその上で、対局画面と同じく卓の手前に重ねる
+   （卓の手前の縁は手牌に隠れてよい） */
 html.phone-land .game--replay .replay-bar {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--hand-h) + 2px);
-  transform: translateX(-50%);
+  width: fit-content;
+  margin: 0 auto 2px;
   flex-wrap: nowrap;
   gap: 6px;
   padding: 2px 6px;

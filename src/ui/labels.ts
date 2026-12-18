@@ -7,6 +7,9 @@ import { kindName, type PhysicalTile, type TileKind } from '../engine/rules/tile
 
 export const WIND_NAMES: Record<number, string> = { 27: '東', 28: '南', 29: '西', 30: '北' }
 
+/** 画面に出す席の呼び名（自分から見た位置）。AI の打ち方の型（門前打点型など）は出さない */
+export const SEAT_NAMES = ['あなた', '下家', '対面', '上家'] as const
+
 export function tileLabel(t: PhysicalTile): string {
   return (t.red ? '赤' : '') + kindName(t.kind)
 }
@@ -85,3 +88,18 @@ export const DECISION_NAMES = {
   kan: 'カン判断',
   kyuushu: '九種九牌',
 } as const
+
+/**
+ * 候補の名前を、括弧・＋・→・途中の赤・「切り」の前で区切る
+ * （例：チー（6筒7筒＋8筒） → 9筒切り → チー／（6筒7筒／＋8筒）／→9筒／切り）。
+ * スマホの候補の表で名前の列が最も狭いとき（約58px）にも、1まとまり（最長「→赤5萬」）が入る長さにする
+ */
+export function labelChunks(label: string): string[] {
+  return label
+    .replace(/ → /g, '\u0000→')
+    .replace(/[（＋]/g, (m) => `\u0000${m}`)
+    .replace(/(.)赤/g, '$1\u0000赤')
+    .replace(/(.)切り$/, '$1\u0000切り')
+    .split('\u0000')
+    .filter(Boolean)
+}

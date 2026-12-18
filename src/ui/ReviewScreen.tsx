@@ -18,7 +18,7 @@ import { FlagEditor } from './FlagEditor'
 import { Tile } from './Tile'
 import { loadCoachData, reviewKey, type CoachData, type CoachDecision } from './coachData'
 import { defaultEvaluationMode, requestEvaluation } from './evaluatorClient'
-import { actionLabel, roundLabel, scoreGrade, seatWind, tileLabel } from './labels'
+import { actionLabel, roundLabel, scoreGrade, SEAT_NAMES, seatWind, tileLabel } from './labels'
 import type { PlayerInfo } from './useGame'
 
 const SESSION_SIZE = 10
@@ -101,12 +101,7 @@ export function ReviewScreen({ request, onExit }: { request: ReviewRequest; onEx
     )
   }
 
-  const game = data.games.find((g) => g.id === item.gameId)
-  const players: PlayerInfo[] = (game?.playerNames ?? ['あなた', '他家1', '他家2', '他家3']).map((name, seat) => ({
-    seat: seat as Seat,
-    name,
-    profile: null,
-  }))
+  const players: PlayerInfo[] = SEAT_NAMES.map((name, seat) => ({ seat: seat as Seat, name, profile: null }))
 
   const submit = (action: Action) => {
     if (answer) return

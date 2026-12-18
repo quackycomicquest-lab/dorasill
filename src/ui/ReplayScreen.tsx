@@ -3,7 +3,7 @@
  *
  * 対局画面と同じ並びで、3D の卓に保存した対局を1手ずつ再現する。
  * - 卓：4人の手牌を表向きで見せる（伏せることもできる）。自分の手牌は下に大きく
- * - 下の操作バー：局 ⏮⏭ ／ 巡目 ⏪⏩ ／ 1手戻る・再生・1手進む ／ 自分の判断へ飛ぶ
+ * - 手牌は対局画面と同じ位置。操作バーはその下：局 ⏮⏭ ／ 巡目 ⏪⏩ ／ 1手戻る・再生・1手進む ／ 自分の判断へ飛ぶ
  * - 左の列：自分の判断のコマでは、その判断の点数と解説（AI評価）。それ以外はその場面の説明と局の結果
  * キーボード：← → で1手ずつ、スペースで再生・停止
  */
@@ -14,7 +14,7 @@ import { Board, Melds } from './Board'
 import { EvaluationDetail } from './EvaluationPanel'
 import { FlagEditor } from './FlagEditor'
 import { Tile } from './Tile'
-import { DRAW_REASONS, roundLabel, scoreGrade, tileLabel, WIND_NAMES } from './labels'
+import { DRAW_REASONS, roundLabel, scoreGrade, SEAT_NAMES, tileLabel, WIND_NAMES } from './labels'
 import { buildReplay, findFrame, nextJunme, nextRound, prevJunme, prevRound, type ReplayFrame } from './replay'
 import type { PlayerInfo } from './useGame'
 
@@ -91,7 +91,8 @@ export function ReplayScreen({
     return () => window.removeEventListener('keydown', onKey)
   }, [last])
 
-  const players: PlayerInfo[] = game.playerNames.map((name, seat) => ({ seat: seat as Seat, name, profile: null }))
+  // 名前は席の呼び名にする（古い記録に残る AI の型の名前は出さない）
+  const players: PlayerInfo[] = SEAT_NAMES.map((name, seat) => ({ seat: seat as Seat, name, profile: null }))
 
   if (!frames) {
     return (
@@ -165,6 +166,7 @@ export function ReplayScreen({
           openHands={openHands ? { hands: f.hands, drawn: f.drawn } : undefined}
         />
         <div className="controls">
+          <MyHand frame={f} record={record} />
           <div className="replay-bar" role="toolbar" aria-label="牌譜の操作">
             <div className="replay-bar__group">
               <IconButton icon="first" label="前の局" onClick={() => go(prevRound(frames, at))} disabled={at === 0} />
@@ -193,7 +195,6 @@ export function ReplayScreen({
               <IconButton icon="step" label="次の自分の判断" onClick={() => go(findFrame(frames, at, 1, isMine))} />
             </div>
           </div>
-          <MyHand frame={f} record={record} />
         </div>
       </main>
 
@@ -358,7 +359,7 @@ function GameSummary({ game }: { game: GameRecord }) {
             .map((s) => (
               <li key={s} className={s === 0 ? 'is-me' : ''}>
                 <span className="ranking__rank">{res.ranks[s] + 1}位</span>
-                <span className="ranking__name">{game.playerNames[s]}</span>
+                <span className="ranking__name">{SEAT_NAMES[s]}</span>
                 <span className="ranking__points">{res.finalPoints[s].toLocaleString()}点</span>
               </li>
             ))}

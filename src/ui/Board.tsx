@@ -3,7 +3,6 @@
  *
  * - 中央の局情報パネル：各辺にその席の風と点数を、その席の向きで表示。手番の席の辺が光る
  * - 各席の河・立直棒・他家の手牌・副露は「卓と同じ大きさのレイヤー」を席の向きに回転させて置く
- * - 卓の四隅にプレイヤー表示（自分は左下、下家は右下、対面は右上、上家は左上）
  * 自分（席0）が下、下家（席1）が右、対面（席2）が上、上家（席3）が左。
  *
  * 卓は CSS の 3D で手前に傾けて描く（遠近法）。卓の上の牌・卓の縁・中央パネルは、上面と側面を組み立てた箱。
@@ -86,25 +85,6 @@ export function Board({ view, players, activeSeat, openHands }: Props) {
           </div>
         </div>
       </div>
-
-      {view.players.map((p) => {
-        const pos = (p.seat - view.seat + 4) % 4
-        const info = players[p.seat]
-        return (
-          <div
-            key={p.seat}
-            className={`player-plate player-plate--${pos} ${activeSeat === p.seat ? 'is-active' : ''} ${p.riichi ? 'is-riichi' : ''}`}
-          >
-            <span className={`avatar avatar--${p.seat}`} aria-hidden>
-              {info.name.slice(0, 1)}
-            </span>
-            <span className="player-plate__text">
-              <span className="player-plate__name">{info.name}</span>
-              {p.riichi && <span className="player-plate__riichi">立直</span>}
-            </span>
-          </div>
-        )
-      })}
     </div>
   )
 }

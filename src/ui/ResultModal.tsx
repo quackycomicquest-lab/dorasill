@@ -65,43 +65,48 @@ export function RoundResultModal(props: RoundResultProps) {
 
   return (
     <div className="modal modal--result" role="dialog" aria-modal="true" aria-label="局の結果">
-      <div className="result-card">
-        {result.type === 'agari' ? (
-          wins.map((w, i) => (
-            <div key={i} className="win">
-              <WinHeader win={w} players={players} />
-              <WinHand win={w} />
-              <IndicatorRow doraIndicators={doraIndicators} uraIndicators={result.uraDoraIndicators} />
-              <WinBreakdown win={w} />
-            </div>
-          ))
-        ) : (
-          <div className="draw">
-            <div className="result-banner result-banner--draw">{DRAW_REASONS[result.reason]}</div>
-            {result.reason === 'exhaustive' && (
-              <p>
-                聴牌：{players.filter((p) => result.tenpai[p.seat]).map((p) => p.name).join('、') || 'なし'}
-                {result.nagashi.length > 0 && ` ／ 流し満貫：${result.nagashi.map((s) => players[s].name).join('、')}`}
-              </p>
-            )}
-          </div>
-        )}
-        <div className="deltas-grid">
-          {players.map((p) => {
-            const d = result.deltas[p.seat]
-            return (
-              <div key={p.seat} className={`delta-chip ${p.seat === 0 ? 'is-me' : ''}`}>
-                <span className="delta-chip__wind">{seatWind(p.seat, round.dealer)}</span>
-                <span className="delta-chip__name">{p.name}</span>
-                <span className={`delta-chip__value ${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}`}>{d === 0 ? '±0' : signed(d)}</span>
+      <div className="result-card result-card--round">
+        {/* スマホの横画面では、左に和了・流局の内容、右に点数の移動と「次の局へ」を並べて1画面に収める */}
+        <div className="result-card__main">
+          {result.type === 'agari' ? (
+            wins.map((w, i) => (
+              <div key={i} className="win">
+                <WinHeader win={w} players={players} />
+                <WinHand win={w} />
+                <IndicatorRow doraIndicators={doraIndicators} uraIndicators={result.uraDoraIndicators} />
+                <WinBreakdown win={w} />
               </div>
-            )
-          })}
+            ))
+          ) : (
+            <div className="draw">
+              <div className="result-banner result-banner--draw">{DRAW_REASONS[result.reason]}</div>
+              {result.reason === 'exhaustive' && (
+                <p>
+                  聴牌：{players.filter((p) => result.tenpai[p.seat]).map((p) => p.name).join('、') || 'なし'}
+                  {result.nagashi.length > 0 && ` ／ 流し満貫：${result.nagashi.map((s) => players[s].name).join('、')}`}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-        <div className="modal__buttons">
-          <button type="button" className="btn btn--riichi btn--wide" autoFocus onClick={onNext}>
-            {willEnd ? '最終結果へ' : '次の局へ'}
-          </button>
+        <div className="result-card__side">
+          <div className="deltas-grid">
+            {players.map((p) => {
+              const d = result.deltas[p.seat]
+              return (
+                <div key={p.seat} className={`delta-chip ${p.seat === 0 ? 'is-me' : ''}`}>
+                  <span className="delta-chip__wind">{seatWind(p.seat, round.dealer)}</span>
+                  <span className="delta-chip__name">{p.name}</span>
+                  <span className={`delta-chip__value ${d > 0 ? 'plus' : d < 0 ? 'minus' : ''}`}>{d === 0 ? '±0' : signed(d)}</span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="modal__buttons">
+            <button type="button" className="btn btn--riichi btn--wide" autoFocus onClick={onNext}>
+              {willEnd ? '最終結果へ' : '次の局へ'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -417,51 +422,56 @@ export function GameResultModal({
   const quizCorrect = quizLog.filter((q) => q.correct).length
   return (
     <div className="modal modal--result" role="dialog" aria-modal="true" aria-label="対局結果">
-      <div className="result-card">
-        <div className="result-banner result-banner--final">対局終了</div>
-        <ol className="ranking">
-          {order.map((p) => (
-            <li key={p.seat} className={`rank-${result.ranks[p.seat] + 1} ${p.seat === 0 ? 'is-me' : ''}`}>
-              <span className="ranking__rank">{result.ranks[p.seat] + 1}</span>
-              <span className="ranking__name">{p.name}</span>
-              <span className="ranking__points">{result.finalPoints[p.seat].toLocaleString()}</span>
-            </li>
-          ))}
-        </ol>
-        {(avg !== null || quizLog.length > 0) && (
-          <div className="report">
-            <h3>あなたの振り返り</h3>
-            {avg !== null && (
-              <p>
-                評価した判断 {scored.length}回 ／ 平均 <b>{avg.toFixed(1)}点</b> ／ 機会損失の累計 −{totalLoss.toLocaleString()}点
-                （好判断 {scored.filter((e) => e.evaluation!.score! >= 90).length}回・要復習{' '}
-                {scored.filter((e) => e.evaluation!.score! < 50).length}回）
-              </p>
-            )}
-            {quizLog.length > 0 && (
-              <p>
-                点数計算テスト <b>{quizCorrect} / {quizLog.length}問 正解</b>（正答率 {Math.round((quizCorrect / quizLog.length) * 100)}%）
-              </p>
-            )}
-            {worst.length > 0 && worst[0].evaluation!.score! < 90 && (
-              <ul className="report__worst">
-                {worst.map((e) => (
-                  <li key={e.decisionId}>
-                    {e.evaluation!.decision === 'discard' || !e.evaluation!.decision ? `${e.label}切り` : e.label}：{e.evaluation!.score}点（最善は{' '}
-                    {e.evaluation!.best?.label}）— {e.evaluation!.improve[0] ?? ''}
-                  </li>
-                ))}
-              </ul>
-            )}
+      <div className="result-card result-card--final">
+        {/* スマホの横画面では、左に順位、右に振り返りとボタンを並べて1画面に収める */}
+        <div className="result-card__main">
+          <div className="result-banner result-banner--final">対局終了</div>
+          <ol className="ranking">
+            {order.map((p) => (
+              <li key={p.seat} className={`rank-${result.ranks[p.seat] + 1} ${p.seat === 0 ? 'is-me' : ''}`}>
+                <span className="ranking__rank">{result.ranks[p.seat] + 1}</span>
+                <span className="ranking__name">{p.name}</span>
+                <span className="ranking__points">{result.finalPoints[p.seat].toLocaleString()}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="result-card__side">
+          {(avg !== null || quizLog.length > 0) && (
+            <div className="report">
+              <h3>あなたの振り返り</h3>
+              {avg !== null && (
+                <p>
+                  評価した判断 {scored.length}回 ／ 平均 <b>{avg.toFixed(1)}点</b> ／ 機会損失の累計 −{totalLoss.toLocaleString()}点
+                  （好判断 {scored.filter((e) => e.evaluation!.score! >= 90).length}回・要復習{' '}
+                  {scored.filter((e) => e.evaluation!.score! < 50).length}回）
+                </p>
+              )}
+              {quizLog.length > 0 && (
+                <p>
+                  点数計算テスト <b>{quizCorrect} / {quizLog.length}問 正解</b>（正答率 {Math.round((quizCorrect / quizLog.length) * 100)}%）
+                </p>
+              )}
+              {worst.length > 0 && worst[0].evaluation!.score! < 90 && (
+                <ul className="report__worst">
+                  {worst.map((e) => (
+                    <li key={e.decisionId}>
+                      {e.evaluation!.decision === 'discard' || !e.evaluation!.decision ? `${e.label}切り` : e.label}：{e.evaluation!.score}点（最善は{' '}
+                      {e.evaluation!.best?.label}）— {e.evaluation!.improve[0] ?? ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          <div className="modal__buttons">
+            <button type="button" className="btn btn--plain" onClick={onTitle}>
+              タイトルへ
+            </button>
+            <button type="button" className="btn btn--riichi" autoFocus onClick={onRestart}>
+              もう一度
+            </button>
           </div>
-        )}
-        <div className="modal__buttons">
-          <button type="button" className="btn btn--plain" onClick={onTitle}>
-            タイトルへ
-          </button>
-          <button type="button" className="btn btn--riichi" autoFocus onClick={onRestart}>
-            もう一度
-          </button>
         </div>
       </div>
     </div>

@@ -16,6 +16,7 @@ import { MahjongGame } from '../engine/game/game'
 import type { Action, Seat } from '../engine/game/types'
 import { autoDiscardAction, getPlayerView, type PlayerView } from '../engine/game/view'
 import { createRng } from '../engine/game/wall'
+import { SEAT_NAMES } from './labels'
 import {
   saveEvaluation,
   saveGame,
@@ -74,8 +75,8 @@ const AUTO_DISCARD_MIN_MS = 450
 function makePlayers(strength: GameSettings['strength'], opponents: PersonalityId[]): PlayerInfo[] {
   const profiles = makeOpponents(opponents, strength)
   return [
-    { seat: 0, name: 'あなた', profile: null },
-    ...profiles.map((p, i) => ({ seat: (i + 1) as Seat, name: p.name, profile: p })),
+    { seat: 0, name: SEAT_NAMES[0], profile: null },
+    ...profiles.map((p, i) => ({ seat: (i + 1) as Seat, name: SEAT_NAMES[i + 1], profile: p })),
   ]
 }
 

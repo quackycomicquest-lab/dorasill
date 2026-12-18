@@ -1,15 +1,14 @@
 /**
  * AI評価パネル（仕様 §3-2）
  *
- * 簡易評価（点数・良かった点・改善点）の下に、詳細（あなたと最善の比較・全候補）を常に出す。
+ * 点数の下に、候補の一覧（最善に近い順）と、あなたと最善の比較を常に出す。
  * 評価点は色だけでなく言葉と数値でも示す（仕様 §8-1）。
  */
 import { useState } from 'react'
 import { STANCE_HINTS, STANCE_LABELS, type HaipaiScore } from '../engine/coach/haipai'
-import { opportunityLoss, type OpportunityLoss } from '../engine/coach/opportunityLoss'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
 import { kindName, rankOf, suitOf, type TileKind } from '../engine/rules/tile'
-import { DECISION_NAMES, pct, scoreGrade } from './labels'
+import { DECISION_NAMES, labelChunks, pct, scoreGrade } from './labels'
 import type { EvalEntry } from './useGame'
 
 interface Props {
@@ -26,12 +25,6 @@ export function EvaluationPanel({ evals, collapsed, onToggle }: Props) {
   const pickedId = pick && pick.latestAtPick === latest?.decisionId ? pick.id : null
   const entry = evals.find((e) => e.decisionId === pickedId) ?? latest
   const ev = entry?.evaluation ?? null
-  // 機会損失の累計：対局の最初から、表示している判断までの「最善との差」を足したもの
-  const totals = entry
-    ? opportunityLoss(
-        evals.slice(0, evals.indexOf(entry) + 1).map((e) => ({ roundIndex: e.roundIndex, loss: e.evaluation?.loss ?? null })),
-      )
-    : undefined
 
   return (
     <section className={`eval ${collapsed ? 'is-collapsed' : ''}`} aria-label="AI評価">
@@ -48,7 +41,7 @@ export function EvaluationPanel({ evals, collapsed, onToggle }: Props) {
         {entry && !ev && !entry.error && <p className="eval__pending">「{entry.label}」を評価しています…</p>}
         {entry?.error && <p className="eval__error">評価できませんでした：{entry.error}</p>}
         {entry?.haipai && <HaipaiLine score={entry.haipai} />}
-        {ev && <EvaluationDetail ev={ev} label={entry.label} totals={totals} />}
+        {ev && <EvaluationDetail ev={ev} label={entry.label} />}
 
         {evals.length > 1 && (
           <div className="eval__history" aria-label="これまでの判断">
@@ -88,16 +81,7 @@ function Summary({ entry }: { entry: EvalEntry | undefined }) {
   )
 }
 
-export function EvaluationDetail({
-  ev,
-  label,
-  totals,
-}: {
-  ev: Evaluation
-  label: string
-  /** 対局中だけ：機会損失の累計（この局・この半荘） */
-  totals?: OpportunityLoss
-}) {
+export function EvaluationDetail({ ev, label }: { ev: Evaluation; label: string }) {
   if (ev.status === 'unavailable' || ev.score == null) {
     return <p className="eval__empty">評価不能：{ev.statusReason}</p>
   }
@@ -121,33 +105,9 @@ export function EvaluationDetail({
           <div className="eval__choice">
             あなた：<b>{label}</b>　最善：<b>{best.label}</b>
           </div>
-          <div className="eval__loss">
-            判断損失 {ev.loss === 0 ? 'なし' : `−${ev.loss}点`}
-            {ev.loss !== 0 && <span className="muted">（誤差 ±{ev.lossStdError}点）</span>}
-          </div>
-          {totals && (
-            <div className="eval__total" title="判断ごとの「最善の選択との差」だけを足したもの。和了・放銃による点数の増減は入らない">
-              機会損失の累計　この局 <b>{minus(totals.round)}</b> ／ この半荘 <b>{minus(totals.game)}</b>
-            </div>
-          )}
         </div>
       </div>
       {ev.analysis.riichi && <RiichiLine r={ev.analysis.riichi} />}
-      {ev.good.length > 0 && (
-        <ul className="notes notes--good">
-          {ev.good.map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
-      )}
-      {ev.improve.length > 0 && (
-        <ul className="notes notes--improve">
-          {ev.improve.map((t, i) => (
-            <li key={i}>{t}</li>
-          ))}
-        </ul>
-      )}
-
       <Details chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />
 
       <p className="eval__meta">
@@ -174,7 +134,7 @@ function RiichiLine({ r }: { r: NonNullable<Evaluation['analysis']['riichi']> })
 /** 詳細で最初に出す候補の数 */
 const TOP_CANDIDATES = 5
 
-/** 詳細：あなたと最善の比較・候補の一覧 */
+/** 詳細：候補の一覧（上）と、あなたと最善の比較（下） */
 function Details({
   chosen,
   best,
@@ -203,40 +163,18 @@ function Details({
   ]
   return (
     <div className="level">
-      <table className="compare">
-        <thead>
-          <tr>
-            <th></th>
-            <th>
-              あなた
-              <br />
-              {chosen.label}
-            </th>
-            <th>
-              最善
-              <br />
-              {best.label}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, f]) => (
-            <tr key={name}>
-              <th>{name}</th>
-              <td>{f(chosen)}</td>
-              <td>{f(best)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       <h4 className="level__title">候補（最善に近い順）</h4>
       <table className="candidates">
         <thead>
           <tr>
             <th>候補</th>
             <th>差</th>
-            <th>和了率</th>
-            <th>放銃率</th>
+            <th>
+              和了<span className="wide-only">率</span>
+            </th>
+            <th>
+              放銃<span className="wide-only">率</span>
+            </th>
             <th>向聴</th>
             <th>受入</th>
           </tr>
@@ -244,7 +182,9 @@ function Details({
         <tbody>
           {shown.map((c) => (
             <tr key={c.label} className={c.label === chosen.label ? 'is-chosen' : c.label === best.label ? 'is-best' : ''}>
-              <td>{c.label}</td>
+              <td>
+                <CandLabel label={c.label} />
+              </td>
               <td>{c.label === best.label ? '最善' : minus(Math.max(0, best.ev - c.ev))}</td>
               <td>{pct(c.winRate)}</td>
               <td>{pct(c.dealInRate)}</td>
@@ -259,7 +199,47 @@ function Details({
           ほかの {hidden} 候補も見る
         </button>
       )}
+      <table className="compare">
+        <thead>
+          <tr>
+            <th></th>
+            <th>
+              あなた
+              <br />
+              <CandLabel label={chosen.label} />
+            </th>
+            <th>
+              最善
+              <br />
+              <CandLabel label={best.label} />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, f]) => (
+            <tr key={name}>
+              <th>{name}</th>
+              <td>{f(chosen)}</td>
+              <td>{f(best)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  )
+}
+
+/**
+ * 候補の名前（例：チー（6筒7筒＋8筒） → 9筒切り）を、意味のまとまりごとに折り返せるようにする。
+ * まとまりの途中では折らないので、スマホの狭い表でも「6筒」が「6」と「筒」に分かれない
+ */
+function CandLabel({ label }: { label: string }) {
+  return (
+    <span className="cand-label">
+      {labelChunks(label).map((c, i) => (
+        <span key={i}>{c}</span>
+      ))}
+    </span>
   )
 }
 
