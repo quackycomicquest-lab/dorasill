@@ -41,6 +41,14 @@ export function paymentLabel(main: number, additional: number, dealer: boolean, 
   return dealer ? `${additional}オール` : `${additional}-${main}`
 }
 
+/**
+ * 子のツモの支払いを百点単位で短く書く（1300-2600 → 13-26、16000-32000 → 160-320）。
+ * スマホの点数表は横幅が足りないので、マスにはこの形を出す（支払いはすべて100点単位なので割り切れる）
+ */
+export function hundredsLabel(label: string): string {
+  return label.replace(/\d+/g, (n) => String(Number(n) / 100))
+}
+
 /** 翻・符（役満は倍数）から基本の支払いを計算する（切り上げ満貫なし・数え役満あり） */
 export function basePayment(
   han: number,

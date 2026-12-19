@@ -7,7 +7,7 @@ import { makeView } from '../testing/makeView'
 import { abilities, categoryStats, filterByRecentGames, weakestCategory, type ScoredDecision } from './abilities'
 import { classifyDecision, isAllLast } from './classify'
 import { enroll, isDue, isMastered, pickPractice, pickSession, schedule } from './review'
-import { actualCellId, allCells, answerLabel, basePayment, paymentLabel, scoreTable, scoreTableFor } from './scoreQuiz'
+import { actualCellId, allCells, answerLabel, basePayment, hundredsLabel, paymentLabel, scoreTable, scoreTableFor } from './scoreQuiz'
 import { summarizeVerification } from './flags'
 import { handAfter } from './handAfter'
 import { autoDiscardAction } from '../game/view'
@@ -133,6 +133,17 @@ describe('点数計算テスト', () => {
     expect(paymentLabel(7700, 0, false, false)).toBe('7700')
     expect(paymentLabel(3900, 2000, false, true)).toBe('2000-3900')
     expect(paymentLabel(3900, 3900, true, true)).toBe('3900オール')
+  })
+
+  it('子のツモの百点単位の表示：表のどのマスも割り切れ、元の点数に戻せる', () => {
+    expect(hundredsLabel('1300-2600')).toBe('13-26')
+    expect(hundredsLabel('300-500')).toBe('3-5')
+    expect(hundredsLabel('16000-32000')).toBe('160-320')
+    for (const c of allCells(scoreTable(false, true))) {
+      if (!c.valid) continue
+      const back = hundredsLabel(c.label).split('-').map((n) => `${Number(n) * 100}`).join('-')
+      expect(back).toBe(c.label)
+    }
   })
 
   it('翻・符からの支払い計算は点数計算エンジンと一致する', () => {

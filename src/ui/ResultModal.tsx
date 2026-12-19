@@ -9,6 +9,7 @@ import {
   actualCellId,
   allCells,
   answerLabel,
+  hundredsLabel,
   scoreTableFor,
   SITUATIONAL_YAKU,
   type ScoreCell,
@@ -332,6 +333,7 @@ function ScoreTablePicker({
   onPick: (c: ScoreCell) => void
 }) {
   const answered = answer !== null
+  const childTsumo = tsumo && !dealer
   const cellButton = (c: ScoreCell, withName: boolean) => {
     const state = !answered
       ? ''
@@ -343,6 +345,15 @@ function ScoreTablePicker({
         ].join(' ')
     // 親のツモは「○オール」を表の見出しに書き、マスは数字だけにする
     const text = c.label.replace('オール', '')
+    // 子のツモ（1300-2600）は長いので、スマホでは百点単位（13-26）で書く
+    const pts = childTsumo ? (
+      <>
+        <span className="wide-only">{text}</span>
+        <span className="phone-only">{hundredsLabel(text)}</span>
+      </>
+    ) : (
+      text
+    )
     const name = c.yakuman ? c.limit : `${c.han}翻${c.fu}符`
     return (
       <button
@@ -354,7 +365,7 @@ function ScoreTablePicker({
       >
         {withName && <span className="score-cell__name">{c.limit}</span>}
         {c.valid ? (
-          !withName && c.limit ? <span className="score-cell__mangan">満貫</span> : <span className="score-cell__pts">{text}</span>
+          !withName && c.limit ? <span className="score-cell__mangan">満貫</span> : <span className="score-cell__pts">{pts}</span>
         ) : (
           '—'
         )}
@@ -366,7 +377,16 @@ function ScoreTablePicker({
       <div className="score-table__caption">
         {dealer ? '親' : '子'}の{tsumo ? 'ツモ' : 'ロン'}
         <span className="muted">
-          {tsumo ? (dealer ? '（1人あたり・○オール）' : '（子の支払い-親の支払い）') : '（放銃者の支払い）'}
+          {childTsumo ? (
+            <>
+              <span className="wide-only">（子の支払い-親の支払い）</span>
+              <span className="phone-only">（百点単位　子-親）</span>
+            </>
+          ) : tsumo ? (
+            '（1人あたり・○オール）'
+          ) : (
+            '（放銃者の支払い）'
+          )}
         </span>
       </div>
       <div className="score-table__body">

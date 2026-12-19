@@ -2603,10 +2603,14 @@ html.phone-land {
   --safe-r: env(safe-area-inset-right, 0px);
   /* 左の列（局の情報・AI評価。上から下まで）の位置と幅 */
   --side-l: calc(var(--safe-l) + 8px);
-  --side-w: clamp(220px, calc(var(--app-w) * 0.28), 300px);
+  /* AI評価の候補の表（6列。「ツモ（8000点）」「−12,381」が並ぶ行）が収まる幅を最低にする */
+  --side-w: clamp(256px, calc(var(--app-w) * 0.3), 300px);
   /* 卓と手牌を置ける範囲：左の列の右から右端まで */
   --area-l: calc(var(--side-l) + var(--side-w) + 8px);
   --area-w: calc(var(--app-w) - var(--area-l) - var(--safe-r) - 8px);
+  /* 卓だけを置ける範囲の右の余白（手牌は押すので、右端の安全領域に入れない） */
+  --board-pad-r: calc(var(--safe-r) + 8px);
+  --board-w: calc(var(--app-w) - var(--area-l) - var(--board-pad-r));
   /* 手牌は卓の下に、卓と同じ範囲の幅で並べる（14枚＋ツモ牌の隙間） */
   --hand-tw: min(calc((var(--area-w) - 24px) / 15.4), calc(var(--app-h) * 0.125));
   --meld-tw: calc(var(--hand-tw) * 0.7);
@@ -2616,7 +2620,7 @@ html.phone-land {
      奥の辺を軸に傾けると手前の辺は一辺の約1.56倍に広がって見える。奥の辺と左右の河が卓を置ける範囲に
      収まるよう、範囲の幅の 1/1.2 までにする（手前の辺の両端だけが範囲からはみ出す）。
      自分の河の3段目の下端は、画面の上から一辺の約0.82倍の位置に来るので、それが手牌の上に収まる大きさまで */
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.82), calc(var(--area-w) / 1.2));
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.82), calc(var(--board-w) / 1.2));
 }
 html.phone-rotated {
   /* 回すとアプリの左端がステータスバーの下になる。iOS はステータスバーの下に入った部分を
@@ -2624,6 +2628,8 @@ html.phone-rotated {
      ぼかしの範囲（ステータスバーの下およそ 30px）から文字を外す */
   --safe-l: calc(env(safe-area-inset-top, 0px) + 24px);
   --safe-r: env(safe-area-inset-bottom, 0px);
+  /* 回した画面の右端はホームバーだけ（押せない卓が少し重なってもよい）。左の列を広げたぶん、卓を右に寄せる */
+  --board-pad-r: calc(var(--safe-r) / 2 + 4px);
 }
 /* 縦長の画面用の上下の安全領域は使わない */
 html.phone-land .page {
@@ -2736,7 +2742,7 @@ html.phone-land .board {
   /* 奥の辺を画面の上端に合わせたまま傾ける（傾けて低くなった分、上に隙間を作らない） */
   transform-origin: 50% 0;
   margin: 0;
-  left: calc(var(--area-l) + (var(--area-w) - var(--S)) / 2);
+  left: calc(var(--area-l) + (var(--board-w) - var(--S)) / 2);
 }
 
 /* 手牌：卓の下に、卓と同じ範囲の幅で（卓の下端に重ねる） */
@@ -2933,6 +2939,13 @@ html.phone-land .candidates td:first-child {
 }
 html.phone-land .wide-only {
   display: none;
+}
+/* スマホの横画面だけに出す（子のツモの点数を百点単位で書くなど） */
+.phone-only {
+  display: none;
+}
+html.phone-land .phone-only {
+  display: inline;
 }
 html.phone-land .candidates {
   font-size: 0.7rem;
@@ -3152,12 +3165,14 @@ html.phone-land .score-table__caption {
   font-size: 0.85rem;
   line-height: 1.2;
 }
+/* マスの高さ：カードが画面の高さに収まる範囲で大きくする（11段の表・見出し・和了形の段が入る高さ。
+   和了形の段などの残りは約 140px。iPhone の横画面で 1段 20〜25px） */
 html.phone-land .score-grid .score-cell {
   line-height: 1.1;
-  min-height: 19px;
-  min-width: 0;
-  padding: 1px 2px;
-  font-size: 0.7rem;
+  min-height: clamp(19px, calc((var(--app-h) - 150px) / 11), 30px);
+  min-width: 54px;
+  padding: 1px 4px;
+  font-size: 0.82rem;
 }
 html.phone-land .score-grid th {
   padding: 0 2px;
@@ -4001,7 +4016,7 @@ html.phone-land .problem__name {
 /* 検討画面は手牌の下に操作バーがあり、手牌が対局画面より上に来る。対局画面と同じく卓を大きくすると
    自分の河の2段目から手牌に隠れるので、卓は手前の辺が範囲の幅に収まる大きさのままにする */
 html.phone-land .game--replay {
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--area-w) / 1.5));
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--board-w) / 1.5));
 }
 html.phone-land .game--replay .replay-bar {
   width: fit-content;
