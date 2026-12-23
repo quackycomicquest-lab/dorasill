@@ -109,10 +109,6 @@ export function EvaluationDetail({ ev, label }: { ev: Evaluation; label: string 
       </div>
       {ev.analysis.riichi && <RiichiLine r={ev.analysis.riichi} />}
       <Details chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />
-
-      <p className="eval__meta">
-        {ev.statusReason}。{ev.mode === 'full' ? '高精度' : '軽量'}評価（候補ごと{ev.simulations}回試行・{ev.elapsedMs}ms）・信頼度 {pct(ev.confidence)}・{ev.engineVersion}
-      </p>
     </div>
   )
 }

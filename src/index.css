@@ -411,11 +411,6 @@ button {
   gap: 10px;
   min-width: 0;
 }
-.title__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
 /* 今の設定の要約（押すと設定を開く） */
 .title__summary {
   display: flex;
@@ -1337,12 +1332,6 @@ button {
 .analysis dd {
   margin: 0;
 }
-.eval__meta {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--muted);
-  line-height: 1.5;
-}
 .eval__history {
   display: flex;
   flex-wrap: wrap;
@@ -1655,6 +1644,23 @@ button {
   font-size: 1.25rem;
   margin-right: auto;
 }
+/* 対局履歴：「戻る」とタブは、一覧を下まで送っても画面の上に残す */
+.page--history > .page__header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 6px 0;
+  background: var(--bg);
+}
+.page--history > .page__header .segmented__item {
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .history-list {
   list-style: none;
   margin: 0;
@@ -1735,11 +1741,6 @@ button {
   flex-direction: column;
   gap: 12px;
 }
-.position {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 .position__meta {
   display: flex;
   align-items: center;
@@ -1750,17 +1751,6 @@ button {
 }
 .position__meta .tile--mini {
   --tw: 18px;
-}
-.position__hand {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding-top: 8px;
-  --meld-tw: clamp(20px, calc((var(--app-w) - 64px) / 15), 32px);
-}
-.position__legend {
-  margin: 0;
-  font-size: 0.75rem;
 }
 
 @media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
@@ -1808,13 +1798,6 @@ button {
   font-weight: 800;
   color: var(--accent-ink);
 }
-.position__called {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 12px;
-  font-size: 0.8rem;
-}
 
 /* ------------------------------------------------------------------ 弱点分析・復習 */
 
@@ -1835,8 +1818,7 @@ button {
   max-width: 420px;
 }
 .review-card,
-.focus,
-.abilities {
+.focus {
   display: flex;
   gap: 16px;
   align-items: center;
@@ -1849,7 +1831,6 @@ button {
 }
 .review-card h2,
 .focus h2,
-.abilities h2,
 .page section > h2 {
   margin: 0 0 6px;
   font-size: 1.05rem;
@@ -1863,78 +1844,6 @@ button {
 }
 .focus {
   border-color: var(--warn);
-}
-.abilities {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-/* 能力と気風のレーダー（線と文字はインクブラック、面は薄いアヒルイエロー） */
-.radars {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px 20px;
-}
-.radars__item {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.radars__item figcaption {
-  width: 100%;
-  font-size: 0.85rem;
-}
-.radars__type {
-  display: block;
-  margin-top: 2px;
-}
-.radars__list {
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-}
-.radar {
-  width: 100%;
-  max-width: 320px;
-  height: auto;
-}
-.radar__ring {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 1;
-}
-.radar__ring--mid {
-  stroke-dasharray: 3 3;
-}
-.radar__spoke {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-.radar__shape {
-  fill: var(--accent);
-  fill-opacity: 0.45;
-  stroke: var(--text);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.radar__dot {
-  fill: var(--text);
-}
-.radar__label {
-  font-size: 12px;
-  fill: var(--text);
-  font-weight: 700;
-}
-.radar__value {
-  font-size: 11px;
-  font-weight: 400;
-  fill: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .ability {
   display: grid;
@@ -2548,8 +2457,6 @@ button {
   padding: 2px 0;
 }
 
-
-
 @media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
   html:not(.phone-land) .action-bar {
     justify-content: center;
@@ -2962,10 +2869,6 @@ html.phone-land .compare td {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-html.phone-land .eval__meta {
-  font-size: 0.66rem;
-  line-height: 1.35;
-}
 html.phone-land .haipai-line {
   margin-bottom: 0;
   padding: 4px 8px;
@@ -3199,7 +3102,6 @@ html.phone-land .quiz__row .win__header {
   white-space: nowrap;
 }
 
-
 /* 局の結果：高さが足りないので、左に和了の内容、右に点数の移動と「次の局へ」を並べて1画面に収める。
    和了1つは「見出し・点数」「和了形」「役（3列）・ドラ表示」の3段。役10個・ダブロンでもスクロールしない高さ */
 html.phone-land .result-card--round {
@@ -3373,173 +3275,6 @@ html.phone-land .result-card--final .report h3 {
   }
 }
 
-/* 要検証の印 */
-.flag {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 8px 10px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-}
-.flag.is-on {
-  flex-direction: column;
-  align-items: stretch;
-  border: 1px solid var(--accent);
-  background: var(--accent-soft);
-}
-.flag__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.flag__title {
-  color: var(--accent-ink);
-  font-weight: 800;
-}
-.flag__reasons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.flag__reason {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.flag__reason.is-on {
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  background: var(--accent);
-}
-.flag__note {
-  width: 100%;
-  resize: vertical;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 0.85rem;
-}
-.flags {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-}
-.flags__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
-.flags__head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--accent-ink);
-}
-.flags__actions {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-.flags__tally {
-  margin: 0;
-  padding-left: 1.2em;
-  font-size: 0.85rem;
-}
-.flags__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.flag-item {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--panel-2);
-}
-.flag-item {
-  flex-wrap: wrap;
-}
-.flag-item__main {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-  /* 項目全体を押すと局面と評価が開く */
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.flag-item__main:disabled {
-  cursor: default;
-}
-.flag-item__main:focus-visible {
-  outline: 3px solid var(--accent-ink);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-.flag-item.is-open {
-  outline: 2px solid var(--accent-ink);
-}
-.flag-item__source {
-  margin-left: 6px;
-}
-.flag-item__toggle {
-  color: var(--accent-ink);
-}
-.flag-item__detail {
-  flex-basis: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-.flag-item__detail p {
-  margin: 0;
-}
-.flag-item__reasons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.flag-item__note {
-  font-size: 0.85rem;
-}
-.flag-item__verdict {
-  font-size: 0.8rem;
-}
-.verdict--stable {
-  color: var(--fair);
-}
-.verdict--noisy,
-.verdict--bestChanged {
-  color: var(--good);
-}
-
 /* iPhone の横画面（html.phone-land。縦持ちでも画面ごと回して横画面にする）
    タイトル・設定とも、スクロールせずに1画面に収める */
 html.phone-land .title,
@@ -3563,9 +3298,6 @@ html.phone-land .title__brand {
   font-size: 1.6rem;
 }
 html.phone-land .title__actions {
-  gap: 8px;
-}
-html.phone-land .title__row {
   gap: 8px;
 }
 html.phone-land .btn--large {
@@ -3625,35 +3357,43 @@ html.phone-land .opponents li span {
 }
 
 /* iPhone（横画面）の弱点分析：2段組みにして縦の長さを抑える（各カードは段をまたがない） */
-html.phone-land .page--analysis {
+html.phone-land .coach {
   max-width: none;
   display: block;
   column-count: 2;
   column-gap: 14px;
 }
-html.phone-land .page--analysis > * {
+html.phone-land .coach > * {
   break-inside: avoid;
   margin-bottom: 10px;
 }
-html.phone-land .page--analysis > .page__header,
-html.phone-land .page--analysis > .segmented,
-html.phone-land .page--analysis > p,
-html.phone-land .page--analysis > .eval__error,
-html.phone-land .page--analysis > .flags {
+html.phone-land .coach > .segmented,
+html.phone-land .coach > p,
+html.phone-land .coach > .eval__error,
+html.phone-land .coach > section:has(.stats) {
   column-span: all;
 }
-html.phone-land .page--analysis > .segmented {
+html.phone-land .coach > .segmented {
   width: fit-content;
 }
-html.phone-land .page--analysis .review-card {
+html.phone-land .coach .review-card {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
 }
-html.phone-land .page--analysis .review-card__text {
+html.phone-land .coach .review-card__text {
   flex: none;
 }
-html.phone-land .page--analysis h2 {
+/* 復習問題：横いっぱいの1段にして、右にボタンを置く */
+html.phone-land .coach > .review-card:first-of-type {
+  column-span: all;
+  flex-flow: row nowrap;
+  align-items: center;
+}
+html.phone-land .coach > .review-card:first-of-type .review-card__text {
+  flex: 1;
+}
+html.phone-land .coach h2 {
   font-size: 1rem;
 }
 /* 横画面の iPhone の一覧・分析の画面は文字を少し小さくして、1画面に入る量を増やす */
@@ -3668,9 +3408,7 @@ html.phone-land .page .btn {
   white-space: nowrap;
 }
 html.phone-land .review-card,
-html.phone-land .focus,
-html.phone-land .abilities,
-html.phone-land .flags {
+html.phone-land .focus {
   padding: 10px 12px;
 }
 
@@ -3694,10 +3432,6 @@ html.phone-land .review-summary .toggle {
 html.phone-land .review {
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 12px;
-}
-/* 判断した局面の手牌は、詳細の列の幅に14枚が入る大きさに */
-html.phone-land .position__hand {
-  --meld-tw: min(30px, calc((var(--app-w) * 0.53 - 60px) / 15));
 }
 html.phone-land .review__detail {
   position: sticky;
@@ -3734,81 +3468,6 @@ html.phone-land .problem__player {
 }
 html.phone-land .problem__name {
   font-size: 0.75rem;
-}
-
-
-
-/* ------------------------------------------------------------------ 振り返り：最善と自分の選択の牌姿 */
-
-.after-hands {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.after-hand {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  /* 13枚＋切った牌（鳴きなら面子も）が1行に入る大きさに */
-  --meld-tw: clamp(14px, calc((100cqw - 70px) / 15.5), 30px);
-}
-.after-hand--best {
-  border-color: var(--ok);
-}
-.after-hand--chosen {
-  border-color: var(--warn);
-}
-.after-hand__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  font-size: 0.85rem;
-}
-.after-hand--best .after-hand__head b {
-  color: var(--ok);
-}
-.after-hand--chosen .after-hand__head b {
-  color: var(--warn);
-}
-.after-hand__tiles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 2px;
-}
-.after-hand__meld {
-  display: inline-flex;
-  gap: 1px;
-  margin-left: 8px;
-}
-.after-hand__cut {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 10px;
-  font-size: 0.75rem;
-  opacity: 0.85;
-}
-.after-hand__waits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.75rem;
-}
-.after-hand__waits .tile--mini {
-  --tw: 18px;
-}
-.flags__send-hint {
-  margin: 0;
-}
-.flags__sent {
-  color: var(--accent-ink);
 }
 
 /* ------------------------------------------------------------------ 配牌の方針（押し引きの4分類） */
@@ -4034,12 +3693,12 @@ html.phone-land .game--replay .replay-bar__group + .replay-bar__group {
   padding-left: 6px;
 }
 html.phone-land .game--replay .replay-bar__btn {
-  width: 28px;
+  width: 38px;
   height: 28px;
 }
 html.phone-land .game--replay .replay-bar__btn svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 html.phone-land .game--replay .replay-bar__label {
   min-width: 0;

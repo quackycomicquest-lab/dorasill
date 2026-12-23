@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MahjongGame } from '../engine/game/game'
 import { efficiencyBot } from '../engine/game/simpleBots'
 import { getPlayerView } from '../engine/game/view'
-import { buildReplay, findFrame, nextJunme, nextRound, prevJunme, prevRound, roundStart } from './replay'
+import { buildReplay, findFrame, isStop, nextRound, prevRound, roundStart } from './replay'
 
 const settings = { length: 'tonpuu', strength: 2, evalMode: 'light', aiSpeed: 'fast' } as const
 
@@ -40,8 +40,8 @@ describe('牌譜の再生', () => {
     expect(withPass.find((f) => f.index === passIndex)?.action?.type).toBe('pass')
   })
 
-  it('配牌直後は0巡目で、打牌のたびに巡目が増えていく', () => {
-    expect(frames[0].junme).toBe(0)
+  it('配牌直後は1巡目で、局の中で巡目が戻らない', () => {
+    expect(frames[0].junme).toBe(1)
     const start = roundStart(frames, 5)
     expect(start).toBe(0)
     for (let i = 1; i < frames.length; i++) {
@@ -51,16 +51,31 @@ describe('牌譜の再生', () => {
     }
   })
 
-  it('局と巡目の移動', () => {
+  it('局の移動', () => {
     const second = nextRound(frames, 0)
     expect(frames[second].view.roundIndex).toBe(1)
-    expect(frames[second].junme).toBe(0)
+    expect(frames[second].junme).toBe(1)
     // 局の途中から「前の局」はその局の最初へ、局の最初からは前の局の最初へ
     expect(prevRound(frames, second + 3)).toBe(second)
     expect(prevRound(frames, second)).toBe(0)
-    const j = nextJunme(frames, 0)
-    expect(frames[j].junme).toBe(1)
-    expect(prevJunme(frames, j)).toBe(0)
+  })
+
+  it('巡目を送ると、自分の打牌をひとつも飛ばさずに止まり、局の終わりでも止まる', () => {
+    const stops: number[] = []
+    for (let i: number | null = isStop(frames[0]) ? 0 : findFrame(frames, 0, 1, isStop); i !== null; i = findFrame(frames, i, 1, isStop)) stops.push(i)
+    const mine = rec.actions.flatMap((a, i) => (a.type === 'discard' && a.seat === 0 ? [i] : []))
+    expect(mine.length).toBeGreaterThan(0)
+    const stopped = new Set(stops.map((i) => frames[i].index))
+    expect(mine.filter((i) => !stopped.has(i))).toEqual([])
+    const ends = frames.flatMap((f, i) => (f.result ? [i] : []))
+    expect(ends.filter((i) => !stops.includes(i))).toEqual([])
+    // 止まるのは自分の行動・局の終わり・最後だけ（他家の打牌では止まらない）
+    for (const i of stops) {
+      const a = frames[i].action
+      expect(a === null || a.type === 'nextRound' || a.seat === 0).toBe(true)
+    }
+    // 戻るときも同じところに止まる
+    expect(findFrame(frames, stops[5], -1, isStop)).toBe(stops[4])
   })
 
   it('条件に合うコマを前後に探す', () => {

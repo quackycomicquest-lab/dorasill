@@ -3,9 +3,9 @@ import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/l
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
 import { latestUnfinishedGame, listEvaluations, listGames, type GameRecord } from './storage/db'
-import { AnalysisScreen, type ReviewRequest } from './ui/AnalysisScreen'
+import type { ReviewRequest } from './ui/AnalysisSection'
 import { GameScreen } from './ui/GameScreen'
-import { HistoryScreen } from './ui/HistoryScreen'
+import { HistoryScreen, type HistoryTab } from './ui/HistoryScreen'
 import { LegalScreen } from './ui/LegalScreen'
 import { PurchaseNote } from './ui/PurchaseNote'
 import { ReviewScreen } from './ui/ReviewScreen'
@@ -28,9 +28,11 @@ function loadSettings(): GameSettings {
 
 export default function App() {
   const [settings, setSettings] = useState<GameSettings>(loadSettings)
-  const [screen, setScreen] = useState<'title' | 'settings' | 'game' | 'history' | 'analysis' | 'review' | 'legal'>('title')
+  const [screen, setScreen] = useState<'title' | 'settings' | 'game' | 'history' | 'review' | 'legal'>('title')
   // 表記の画面から戻る先
   const [legalFrom, setLegalFrom] = useState<'title' | 'settings'>('title')
+  // 対局履歴で開いているタブ（復習問題から戻ったときに、弱点分析のタブを開き直す）
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('games')
   const [reviewRequest, setReviewRequest] = useState<ReviewRequest>({ mode: 'due' })
   const [unfinished, setUnfinished] = useState<GameRecord | null>(null)
   const handle = useGame(settings)
@@ -106,10 +108,11 @@ export default function App() {
       />
     )
   }
-  if (screen === 'history') return <HistoryScreen onBack={() => setScreen('title')} onResume={resume} />
-  if (screen === 'analysis') {
+  if (screen === 'history') {
     return (
-      <AnalysisScreen
+      <HistoryScreen
+        tab={historyTab}
+        onTab={setHistoryTab}
         onBack={() => setScreen('title')}
         onReview={(r) => {
           setReviewRequest(r)
@@ -118,7 +121,7 @@ export default function App() {
       />
     )
   }
-  if (screen === 'review') return <ReviewScreen request={reviewRequest} onExit={() => setScreen('analysis')} />
+  if (screen === 'review') return <ReviewScreen request={reviewRequest} onExit={() => setScreen('history')} />
 
   if (screen === 'settings') {
     return (
@@ -176,14 +179,16 @@ export default function App() {
               続きから（{unfinished.roundLabel}・{unfinished.settings.length === 'tonpuu' ? '東風戦' : '東南戦'}）
             </button>
           )}
-          <div className="title__row">
-            <button type="button" className="btn btn--plain btn--large" onClick={() => setScreen('analysis')}>
-              弱点分析・復習
-            </button>
-            <button type="button" className="btn btn--plain btn--large" onClick={() => setScreen('history')}>
-              対局履歴
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn--plain btn--large"
+            onClick={() => {
+              setHistoryTab('games')
+              setScreen('history')
+            }}
+          >
+            対局履歴
+          </button>
           <button type="button" className="btn btn--ghost btn--large" onClick={() => setScreen('settings')}>
             ⚙ 設定
           </button>

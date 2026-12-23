@@ -2,20 +2,20 @@
  * 対局の振り返り（牌譜の再生）
  *
  * 対局画面と同じ並びで、3D の卓に保存した対局を1手ずつ再現する。
- * - 卓：4人の手牌を表向きで見せる（伏せることもできる）。自分の手牌は下に大きく
- * - 手牌は対局画面と同じ位置。操作バーはその下：局 ⏮⏭ ／ 巡目 ⏪⏩ ／ 1手戻る・再生・1手進む ／ 自分の判断へ飛ぶ
+ * - 卓：4人の手牌を表向きで見せる。自分の手牌は下に大きく
+ * - 手牌は対局画面と同じ位置。操作バーはその下：局 ⏮⏭ ／ 巡目 ⏪⏩ ／ 1手戻る・再生・1手進む
+ * - 巡目 ⏪⏩ は自分の判断ごとに止まり、その判断と点数を出す
  * - 左の列：自分の判断のコマでは、その判断の点数と解説（AI評価）。それ以外はその場面の説明と局の結果
  * キーボード：← → で1手ずつ、スペースで再生・停止
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Action, Seat } from '../engine/game/types'
-import { flagKey, listEvaluations, listFlags, type FlagRecord, type GameRecord, type StoredEvaluation } from '../storage/db'
+import { listEvaluations, type GameRecord, type StoredEvaluation } from '../storage/db'
 import { Board, Melds } from './Board'
 import { EvaluationDetail } from './EvaluationPanel'
-import { FlagEditor } from './FlagEditor'
 import { Tile } from './Tile'
 import { DRAW_REASONS, roundLabel, scoreGrade, SEAT_NAMES, tileLabel, WIND_NAMES } from './labels'
-import { buildReplay, findFrame, nextJunme, nextRound, prevJunme, prevRound, type ReplayFrame } from './replay'
+import { buildReplay, findFrame, isStop, nextRound, prevRound, type ReplayFrame } from './replay'
 import type { PlayerInfo } from './useGame'
 
 /** 再生の速さ（1コマの間隔） */
@@ -28,27 +28,13 @@ const formatDate = (iso: string) =>
 const myDecision = (f: ReplayFrame, byIndex: Map<number, StoredEvaluation>) =>
   f.action !== null && f.action.type !== 'nextRound' && f.action.seat === 0 ? (byIndex.get(f.index) ?? null) : null
 
-export function ReplayScreen({
-  game,
-  onBack,
-  onResume,
-}: {
-  game: GameRecord
-  onBack: () => void
-  onResume: (g: GameRecord) => void
-}) {
+export function ReplayScreen({ game, onBack }: { game: GameRecord; onBack: () => void }) {
   const [records, setRecords] = useState<StoredEvaluation[] | null>(null)
-  const [flags, setFlags] = useState<Map<string, FlagRecord>>(new Map())
   const [at, setAt] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [openHands, setOpenHands] = useState(true)
 
   useEffect(() => {
     listEvaluations(game.id).then(setRecords, () => setRecords([]))
-    listFlags().then(
-      (fs) => setFlags(new Map(fs.filter((f) => f.gameId === game.id).map((f) => [flagKey(f.gameId, f.decisionId), f]))),
-      () => {},
-    )
   }, [game.id])
 
   const byIndex = useMemo(() => new Map((records ?? []).map((r) => [r.decisionId, r])), [records])
@@ -71,11 +57,15 @@ export function ReplayScreen({
     return () => clearTimeout(timer)
   }, [running, at, last])
 
-  // キーボード：← → で1手ずつ、スペースで再生・停止（メモの入力中は効かせない）
+  // 場面が変わったら、評価の欄を一番上（点数）に戻す
+  const side = useRef<HTMLElement>(null)
+  useEffect(() => {
+    side.current?.scrollTo(0, 0)
+  }, [at])
+
+  // キーボード：← → で1手ずつ、スペースで再生・停止
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       if (e.key === 'ArrowLeft') {
         setPlaying(false)
         setAt((i) => Math.max(0, i - 1))
@@ -120,10 +110,9 @@ export function ReplayScreen({
     setPlaying(false)
     setAt(i)
   }
-  const isMine = (x: ReplayFrame) => myDecision(x, byIndex) !== null
   const isMistake = (x: ReplayFrame) => (myDecision(x, byIndex)?.evaluation.score ?? 100) < 70
   const roundName = `${WIND_NAMES[r.wind]}${r.dealer + 1}局`
-  const flag = record ? (flags.get(flagKey(record.gameId, record.decisionId)) ?? null) : null
+  const mine = f.action !== null && f.action.type !== 'nextRound' && f.action.seat === 0
 
   return (
     <div className="game game--replay">
@@ -139,20 +128,6 @@ export function ReplayScreen({
           </span>
           <span className="topbar__date">{formatDate(game.startedAt)}</span>
         </span>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          aria-pressed={openHands}
-          title="他家の手牌を表向きにするか、伏せるか"
-          onClick={() => setOpenHands((v) => !v)}
-        >
-          {openHands ? '手牌を伏せる' : '手牌を見る'}
-        </button>
-        {game.finishedAt === null && (
-          <button type="button" className="btn btn--ghost" onClick={() => onResume(game)}>
-            続きから
-          </button>
-        )}
         <button type="button" className="btn btn--ghost" onClick={onBack}>
           一覧
         </button>
@@ -163,7 +138,7 @@ export function ReplayScreen({
           view={f.view}
           players={players}
           activeSeat={f.activeSeat}
-          openHands={openHands ? { hands: f.hands, drawn: f.drawn } : undefined}
+          openHands={{ hands: f.hands, drawn: f.drawn }}
         />
         <div className="controls">
           <MyHand frame={f} record={record} />
@@ -174,9 +149,9 @@ export function ReplayScreen({
               <IconButton icon="last" label="次の局" onClick={() => go(nextRound(frames, at))} disabled={at === last} />
             </div>
             <div className="replay-bar__group">
-              <IconButton icon="rew" label="1巡戻る" onClick={() => go(prevJunme(frames, at))} disabled={at === 0} />
+              <IconButton icon="rew" label="1巡戻る" onClick={() => go(findFrame(frames, at, -1, isStop) ?? 0)} disabled={at === 0} />
               <span className="replay-bar__label">{f.junme}巡目</span>
-              <IconButton icon="ff" label="1巡進む" onClick={() => go(nextJunme(frames, at))} disabled={at === last} />
+              <IconButton icon="ff" label="1巡進む" onClick={() => go(findFrame(frames, at, 1, isStop))} disabled={at === last} />
             </div>
             <div className="replay-bar__group">
               <IconButton icon="back" label="1手戻る" onClick={() => go(Math.max(0, at - 1))} disabled={at === 0} />
@@ -189,16 +164,11 @@ export function ReplayScreen({
               />
               <IconButton icon="step" label="1手進む" onClick={() => go(Math.min(last, at + 1))} disabled={at === last} />
             </div>
-            <div className="replay-bar__group">
-              <IconButton icon="back" label="前の自分の判断" onClick={() => go(findFrame(frames, at, -1, isMine))} />
-              <span className="replay-bar__label">判断</span>
-              <IconButton icon="step" label="次の自分の判断" onClick={() => go(findFrame(frames, at, 1, isMine))} />
-            </div>
           </div>
         </div>
       </main>
 
-      <aside className="side">
+      <aside className="side" ref={side}>
         <section className="eval replay-side" aria-label="この場面の評価">
           <div className="eval__handle">
             <span className="eval__title">{record ? 'あなたの判断' : '場面'}</span>
@@ -206,30 +176,17 @@ export function ReplayScreen({
           </div>
           <div className="eval__body">
             {record ? (
-              <>
-                <EvaluationDetail ev={record.evaluation} label={record.label} />
-                <FlagEditor
-                  key={flagKey(record.gameId, record.decisionId)}
-                  gameId={record.gameId}
-                  decisionId={record.decisionId}
-                  flag={flag}
-                  onChange={(nf) =>
-                    setFlags((m) => {
-                      const next = new Map(m)
-                      const k = flagKey(record.gameId, record.decisionId)
-                      if (nf) next.set(k, nf)
-                      else next.delete(k)
-                      return next
-                    })
-                  }
-                />
-              </>
+              <EvaluationDetail ev={record.evaluation} label={record.label} />
             ) : f.result ? (
               <RoundResultLines frame={f} players={players} />
             ) : f.action === null ? (
               <GameSummary game={game} />
             ) : (
-              <p className="eval__empty">自分が判断した場面で、その判断の点数と解説がここに出ます。下の「判断」の ▶ で次の判断へ進めます。</p>
+              <p className="eval__empty">
+                {mine
+                  ? 'この判断には評価がありません（立直後の自動のツモ切りなど、選べる手が1つだけの場面）。'
+                  : '巡目を送ると、自分の判断ごとに止まり、その判断と点数がここに出ます。'}
+              </p>
             )}
             <div className="replay-side__jumps">
               <button type="button" className="btn btn--plain" onClick={() => go(findFrame(frames, at, -1, isMistake))}>
@@ -239,7 +196,7 @@ export function ReplayScreen({
                 次の70点未満 ▶
               </button>
             </div>
-            <RoundDecisions frames={frames} at={at} byIndex={byIndex} flags={flags} onPick={go} />
+            <RoundDecisions frames={frames} at={at} byIndex={byIndex} onPick={go} />
           </div>
         </section>
       </aside>
@@ -380,13 +337,11 @@ function RoundDecisions({
   frames,
   at,
   byIndex,
-  flags,
   onPick,
 }: {
   frames: ReplayFrame[]
   at: number
   byIndex: Map<number, StoredEvaluation>
-  flags: Map<string, FlagRecord>
   onPick: (i: number) => void
 }) {
   const ri = frames[at].view.roundIndex
@@ -406,7 +361,6 @@ function RoundDecisions({
             className={`chip chip--${s == null ? 'none' : scoreGrade(s).tone} ${i === at ? 'is-current' : ''}`}
             onClick={() => onPick(i)}
           >
-            {flags.has(flagKey(rec.gameId, rec.decisionId)) && <span aria-label="要検証">⚑ </span>}
             {rec.label} {s ?? '—'}
           </button>
         )

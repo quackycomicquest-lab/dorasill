@@ -23,7 +23,7 @@ export interface ReplayFrame {
   /** 手番の席がツモった牌 */
   drawn: { seat: Seat; tileId: number } | null
   activeSeat: Seat | null
-  /** 局の何巡目か（一番多く切った人の打牌の数。配牌直後は 0） */
+  /** 局の何巡目か（手番の人の何回目の打牌か。1から始まり、局の中で戻らない） */
   junme: number
   /** 局の終わりのコマなら、その結果 */
   result: RoundResult | null
@@ -36,14 +36,17 @@ export function buildReplay(game: Pick<GameRecord, 'seed' | 'settings' | 'action
   const frames: ReplayFrame[] = []
   let lastDiscard: { seat: Seat; tileId: number } | null = null
   let roundIndex = -1
+  let junme = 1
   const push = (index: number, action: Action | null) => {
     if (g.state.roundIndex !== roundIndex) {
       roundIndex = g.state.roundIndex
       lastDiscard = null
+      junme = 1
     }
     const view = getPlayerView(g, 0)
     const ph = g.phase
     const r = g.round
+    if (ph.type === 'turn') junme = Math.max(junme, r.players[ph.seat].discardCount + 1)
     const ld = lastDiscard
     const river = ld ? view.players[ld.seat].river : []
     const stillLast = ld !== null && river.length > 0 && river[river.length - 1].tile.id === ld.tileId
@@ -55,7 +58,7 @@ export function buildReplay(game: Pick<GameRecord, 'seed' | 'settings' | 'action
       hands: r.players.map((p) => p.hand.map((t) => ({ ...t }))),
       drawn: ph.type === 'turn' && ph.drawn ? { seat: ph.seat, tileId: ph.drawn.id } : null,
       activeSeat: ph.type === 'turn' ? ph.seat : ph.type === 'response' ? ph.actor : null,
-      junme: Math.max(...r.players.map((p) => p.discardCount)),
+      junme,
       result: ph.type === 'roundEnd' ? structuredClone(ph.result) : null,
       gameEnded: ph.type === 'gameEnd',
     })
@@ -90,24 +93,13 @@ export function nextRound(frames: ReplayFrame[], at: number): number {
   return i === -1 ? frames.length - 1 : i
 }
 
-/** 同じ局の中で、1巡前の最初のコマへ */
-export function prevJunme(frames: ReplayFrame[], at: number): number {
-  const start = roundStart(frames, at)
-  const target = Math.max(0, frames[at].junme - 1)
-  for (let i = start; i < at; i++) if (frames[i].junme >= target) return i
-  return start
-}
-
-/** 同じ局の中で、1巡後の最初のコマへ（無ければその局の最後のコマ） */
-export function nextJunme(frames: ReplayFrame[], at: number): number {
-  const ri = frames[at].view.roundIndex
-  const target = frames[at].junme + 1
-  let last = at
-  for (let i = at + 1; i < frames.length && frames[i].view.roundIndex === ri; i++) {
-    if (frames[i].junme >= target) return i
-    last = i
-  }
-  return last
+/**
+ * 「1巡進む・戻る」で止まるコマ：自分の番と鳴きの判断（評価のある見送りを含む）、局の終わり、対局の終わり。
+ * 自分の番ごとに止まるので、巡目を送るたびにその判断と点数が出る
+ */
+export function isStop(f: ReplayFrame): boolean {
+  if (f.action === null || f.result !== null) return true
+  return f.action.type !== 'nextRound' && f.action.seat === 0
 }
 
 /** 条件に合う前（dir = -1）または次（dir = 1）のコマ。無ければ null */
