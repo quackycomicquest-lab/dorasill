@@ -1741,17 +1741,6 @@ button {
   flex-direction: column;
   gap: 12px;
 }
-.position__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.position__meta .tile--mini {
-  --tw: 18px;
-}
 
 @media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
   html:not(.phone-land) .history-item {
@@ -1902,61 +1891,6 @@ button {
   color: var(--muted);
   font-weight: 600;
 }
-.problem .tile--mini {
-  --tw: 20px;
-}
-.problem__board {
-  background: var(--felt);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.problem__players {
-  display: grid;
-  gap: 8px;
-}
-.problem__player {
-  display: grid;
-  grid-template-columns: 14em 1fr;
-  gap: 10px;
-  align-items: start;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--panel);
-}
-.problem__player.is-me {
-  outline: 2px solid var(--accent-ink);
-}
-.problem__name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  font-size: 0.85rem;
-}
-.problem__river {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  align-items: center;
-}
-.problem__answer,
-.problem__result {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-.problem__result {
-  align-items: stretch;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-}
 .problem__question {
   margin: 0;
   font-weight: 700;
@@ -1977,9 +1911,6 @@ button {
   html:not(.phone-land) .ability {
     grid-template-columns: 6.5em 1fr 5.5em;
     font-size: 0.85rem;
-  }
-  html:not(.phone-land) .problem__player {
-    grid-template-columns: 1fr;
   }
   html:not(.phone-land) .stats {
     font-size: 0.8rem;
@@ -3447,28 +3378,6 @@ html.phone-land .page {
   padding-left: calc(var(--safe-l) + 12px);
   padding-right: calc(var(--safe-r) + 12px);
 }
-html.phone-land .problem {
-  gap: 6px;
-}
-html.phone-land .problem .page__header h1 {
-  font-size: 1rem;
-}
-html.phone-land .problem__board {
-  padding: 6px 8px;
-  gap: 4px;
-}
-html.phone-land .problem__players {
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-html.phone-land .problem__player {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  padding: 3px 6px;
-}
-html.phone-land .problem__name {
-  font-size: 0.75rem;
-}
 
 /* ------------------------------------------------------------------ 配牌の方針（押し引きの4分類） */
 
@@ -3654,15 +3563,18 @@ html.phone-land .problem__name {
 
 /* 縦長の画面：評価の列は卓の下に並べ、ページごとスクロールする */
 @media (max-width: 899px) and (min-height: 541px), (orientation: portrait) {
-  html:not(.phone-land) .game--replay {
+  html:not(.phone-land) .game--replay,
+  html:not(.phone-land) .game--review {
     height: auto;
     min-height: var(--app-h);
   }
-  html:not(.phone-land) .game--replay .table-area {
+  html:not(.phone-land) .game--replay .table-area,
+  html:not(.phone-land) .game--review .table-area {
     flex: none;
     padding-bottom: 10px;
   }
-  html:not(.phone-land) .game--replay .side {
+  html:not(.phone-land) .game--replay .side,
+  html:not(.phone-land) .game--review .side {
     position: static;
     max-height: none;
     border-radius: 0;

@@ -11,8 +11,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Action, Seat } from '../engine/game/types'
 import { listEvaluations, type GameRecord, type StoredEvaluation } from '../storage/db'
-import { Board, Melds } from './Board'
+import { Board } from './Board'
 import { EvaluationDetail } from './EvaluationPanel'
+import { MyHand } from './MyHand'
 import { Tile } from './Tile'
 import { DRAW_REASONS, roundLabel, scoreGrade, SEAT_NAMES, tileLabel, WIND_NAMES } from './labels'
 import { buildReplay, findFrame, isStop, nextRound, prevRound, type ReplayFrame } from './replay'
@@ -141,7 +142,13 @@ export function ReplayScreen({ game, onBack }: { game: GameRecord; onBack: () =>
           openHands={{ hands: f.hands, drawn: f.drawn }}
         />
         <div className="controls">
-          <MyHand frame={f} record={record} />
+          <MyHand
+            hand={f.hands[0]}
+            drawnId={f.drawn?.seat === 0 ? f.drawn.tileId : null}
+            melds={f.view.players[0].melds}
+            action={record?.action ?? null}
+            evaluation={record?.evaluation ?? null}
+          />
           <div className="replay-bar" role="toolbar" aria-label="牌譜の操作">
             <div className="replay-bar__group">
               <IconButton icon="first" label="前の局" onClick={() => go(prevRound(frames, at))} disabled={at === 0} />
@@ -200,34 +207,6 @@ export function ReplayScreen({ game, onBack }: { game: GameRecord; onBack: () =>
           </div>
         </section>
       </aside>
-    </div>
-  )
-}
-
-/** 自分の手牌。自分の判断のコマでは、選んだ牌（黄色の枠）と最善の牌（枠線）に印を付ける */
-function MyHand({ frame, record }: { frame: ReplayFrame; record: StoredEvaluation | null }) {
-  const hand = frame.hands[0]
-  const drawnId = frame.drawn?.seat === 0 ? frame.drawn.tileId : null
-  const rest = hand.filter((t) => t.id !== drawnId).sort((a, b) => a.kind - b.kind || Number(b.red) - Number(a.red))
-  const drawn = hand.find((t) => t.id === drawnId)
-  const ordered = drawn ? [...rest, drawn] : rest
-  const chosenId = record?.action.type === 'discard' ? record.action.tileId : -1
-  const bestKind = record?.action.type === 'discard' ? record.evaluation.best?.kind : undefined
-  const melds = frame.view.players[0].melds
-  return (
-    <div className="hand-row">
-      <div className="hand" aria-label="自分の手牌">
-        {ordered.map((t) => (
-          <span key={t.id} className={drawn && t.id === drawn.id ? 'hand__drawn' : undefined}>
-            <Tile tile={t} size="hand" selected={t.id === chosenId} highlight={t.kind === bestKind && t.id !== chosenId} />
-          </span>
-        ))}
-      </div>
-      {melds.length > 0 && (
-        <div className="my-melds">
-          <Melds melds={melds} owner={0} size="meld" />
-        </div>
-      )}
     </div>
   )
 }
