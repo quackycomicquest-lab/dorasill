@@ -1,5 +1,5 @@
 /**
- * 牌の表面の絵柄を PNG に書き出す。萬子・筒子・字牌はこのファイルで図形（SVG）として描き、索子はぱくたその写真から切り出す（PHOTO）。
+ * 牌の表面の絵柄を PNG に書き出す。数牌（萬子・筒子・索子）はぱくたその写真から切り出し（PHOTO）、字牌はこのファイルで図形（SVG）として描く。
  * 漢字の書体は BIZ UD明朝（SIL Open Font License 1.1。tools/tiles/fonts/OFL.txt）。
  *
  *   SHARP_FROM=<sharp が入った node_modules の親フォルダ> npx tsx tools/tiles/make-tiles.ts [出力先] [牌の名前...]
@@ -312,7 +312,7 @@ export const ALL_TILES = [
 ]
 
 /**
- * 索子の絵柄は、ぱくたその写真（商用利用可・加工可。https://www.pakutaso.com/userpolicy.html ）から切り出す。
+ * 数牌の絵柄は、ぱくたその写真（商用利用可・加工可。https://www.pakutaso.com/userpolicy.html ）から切り出す。
  * 写真の原本は asset/pakutaso/（git に入れない）。原本が無いときは、このファイルで描いた絵柄を使う。
  * 値は写真（2000×1333px）の中の、その牌が写っている範囲 [左, 上, 幅, 高さ]
  */
@@ -328,11 +328,39 @@ const PHOTO_BOX: Record<string, [number, number, number, number]> = {
   s7: [1347, 206, 142, 190],
   s8: [1641, 206, 142, 190],
   s9: [1347, 606, 142, 190],
+  p1: [1495, 1006, 146, 192],
+  p2: [450, 206, 142, 192],
+  p3: [746, 4, 142, 190],
+  p4: [1495, 404, 142, 186],
+  p5: [151, 812, 144, 192],
+  p6: [901, 606, 142, 192],
+  p7: [1050, 4, 140, 190],
+  p8: [600, 606, 142, 190],
+  p9: [1196, 206, 142, 188],
+  m0: [1346, 1006, 142, 190],
+  m2: [450, 406, 142, 192],
+  m3: [1196, 4, 142, 188],
+  m4: [1196, 404, 142, 188],
+  m5: [1795, 404, 140, 186],
+  m6: [150, 4, 142, 192],
+  m7: [1645, 404, 142, 184],
+  m8: [753, 1010, 142, 190],
+  m9: [1794, 4, 142, 186],
 }
+// 写真に無い2種は、写っている牌から作る：一萬は二萬の上の短い線を消したもの、赤5筒は5筒を赤一色にしたもの
+PHOTO_BOX.m1 = PHOTO_BOX.m2
+PHOTO_BOX.p0 = PHOTO_BOX.p5
+/** 写真に上下逆さに写っている牌（180度回して使う） */
+const PHOTO_TURNED = new Set(['m3', 'm7', 'm9'])
 /** 写真の1px を、牌の表面（66×90）のいくつ分の大きさで置くか */
 const PHOTO_UNIT = 0.4
-/** true：青みがかった写真の墨色を、索子の緑に直す。false：写真の色のまま */
-const PHOTO_GREEN = process.env.SOUZU_COLOR !== 'photo'
+/** 青みがかった写真の墨色を、種類ごとの色に直す [濃いところ, 薄いところ]。PHOTO_COLOR=photo なら写真の色のまま */
+const PHOTO_INK: Record<string, [string, string]> = {
+  s: ['#184a2f', '#3f8a5e'],
+  p: ['#14202e', '#3a5a78'],
+  m: ['#14171a', '#434a4e'],
+}
+const PHOTO_RECOLOR = process.env.PHOTO_COLOR !== 'photo'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
@@ -340,9 +368,11 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 async function cutOut(sharp: any, name: string): Promise<Buffer> {
   const [left, top, w, h] = PHOTO_BOX[name]
   const k = PHOTO_UNIT * SCALE
+  // sharp は1回の処理の中では回転を切り出しより先に行うので、切り出しを済ませてから回す
+  const box = await sharp(PHOTO).extract({ left, top, width: w, height: h }).png().toBuffer()
   // 先に拡大してから切り抜くと、輪郭がなめらかになる
-  const { data, info } = await sharp(PHOTO)
-    .extract({ left, top, width: w, height: h })
+  const { data, info } = await sharp(box)
+    .rotate(PHOTO_TURNED.has(name) ? 180 : 0)
     .resize(Math.round(w * k), Math.round(h * k), { kernel: 'lanczos3' })
     .removeAlpha()
     .raw()
@@ -350,8 +380,10 @@ async function cutOut(sharp: any, name: string): Promise<Buffer> {
   const { width, height } = info as { width: number; height: number }
   const n = width * height
   const out = Buffer.alloc(n * 4)
-  const dark = rgb('#184a2f')
-  const light = rgb('#3f8a5e')
+  // 筒子の円の中と「萬」のすき間には、青や桃色の影が広く残るので、索子より強く薄める
+  const strong = name[0] !== 's'
+  const blueCut = strong ? 1.4 : 0.8
+  const [dark, light] = PHOTO_INK[name[0]].map(rgb)
   const redDark = rgb('#8e211b')
   const redLight = rgb('#cf4a40')
   for (let i = 0; i < n; i++) {
@@ -359,14 +391,15 @@ async function cutOut(sharp: any, name: string): Promise<Buffer> {
     const isRed = r - Math.max(g, b) > 10
     // 白い地と、彫りのまわりの薄い青を透明にし、線だけを残す
     // （線の上の白っぽい反射は残し、青い色は地に近いものとして薄く扱う）
-    const ink = isRed ? (g + b) / 2 : (r + g + b) / 3 + Math.max(0, b - r - 25) * 0.8
-    const a = clamp01((198 - ink) / 45)
+    const ink = isRed ? (g + b) / 2 : (r + g + b) / 3 + Math.max(0, b - r - 25) * blueCut
+    const pink = strong ? Math.max(0, Math.min(r, b) - g - 4) * 2.5 : 0
+    const a = clamp01((198 - ink - pink) / 45)
     if (a === 0) continue
     let c = [r, g, b]
-    if (PHOTO_GREEN) {
-      // 彫りの濃淡は残して、色だけを緑・赤に置き換える
+    if (PHOTO_RECOLOR) {
+      // 彫りの濃淡は残して、色だけを墨・緑・赤に置き換える
       const t = clamp01(isRed ? (r - 90) / 150 : (ink - 25) / 110)
-      const [from, to] = isRed ? [redDark, redLight] : [dark, light]
+      const [from, to] = isRed || name === 'p0' ? [redDark, redLight] : [dark, light]
       c = from.map((v, x) => Math.round(v + (to[x] - v) * t))
     }
     out.set([...c, Math.round(a * 255)], i * 4)
@@ -374,6 +407,7 @@ async function cutOut(sharp: any, name: string): Promise<Buffer> {
   // 範囲の端に触れている部分（牌どうしのすき間の影）と、ごく小さい点を消す
   const seen = new Uint8Array(n)
   let [x0, y0, x1, y1] = [width, height, 0, 0]
+  let topPart: number[] | null = null
   for (let start = 0; start < n; start++) {
     if (seen[start] || out[start * 4 + 3] === 0) continue
     const part = [start]
@@ -394,12 +428,16 @@ async function cutOut(sharp: any, name: string): Promise<Buffer> {
       for (const m of part) out[m * 4 + 3] = 0
       continue
     }
+    // 上の行から順に見ているので、最初に残ったかたまりが一番上の線
+    topPart ??= part
     for (const m of part) {
       const x = m % width
       const y = (m - x) / width
       ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
     }
   }
+  // 一萬：二萬の上の短い線を消す（範囲は二萬のまま使い、「萬」の高さをほかの牌とそろえる）
+  if (name === 'm1') for (const m of topPart ?? []) out[m * 4 + 3] = 0
   // 絵柄の範囲だけを、牌の中央に置く
   const [aw, ah] = [x1 - x0 + 1, y1 - y0 + 1]
   console.log(`${name}: ${(aw / SCALE).toFixed(1)}×${(ah / SCALE).toFixed(1)}`)

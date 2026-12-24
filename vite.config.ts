@@ -105,5 +105,6 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   worker: { format: 'es' },
   // local-data/ は個人データと、手元に置いた他のプロジェクト（Miai の Mikiri など）。そこのテストは動かさない
-  test: { exclude: [...configDefaults.exclude, 'local-data/**'] },
+  // 評価の計算を何度も回すテストは手元で3〜4秒。公開時の GitHub の機械は遅く、既定の5秒を超えて公開が止まったので延ばす
+  test: { exclude: [...configDefaults.exclude, 'local-data/**'], testTimeout: 30_000 },
 })
