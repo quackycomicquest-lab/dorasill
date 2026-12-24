@@ -7,6 +7,7 @@ import { efficiencyBot } from '../engine/game/simpleBots'
 import { getPlayerView } from '../engine/game/view'
 import { buildGameRecord, type EvalEntry, type PlayerInfo } from '../ui/useGame'
 import {
+  clearRecords,
   closeDb,
   DB_NAME,
   deleteFlag,
@@ -16,8 +17,13 @@ import {
   latestUnfinishedGame,
   listEvaluations,
   listGames,
+  listAllEvaluations,
+  listQuizzes,
+  listReviews,
   saveEvaluation,
   saveGame,
+  saveQuizResult,
+  saveReviews,
 } from './db'
 
 const settings = { length: 'tonpuu', strength: 2, evalMode: 'light', aiSpeed: 'fast' } as const
@@ -139,5 +145,27 @@ describe('打牌評価の保存（仕様 §3-4）', () => {
     expect(flags[1].note).toBe('両面より打点では？')
     await deleteFlag('g', 2)
     expect((await listFlags()).map((f) => f.decisionId)).toEqual([1])
+  })
+
+  it('記録をすべて消すと、対局・評価・復習・点数テスト・印がどれも空になり、その後も保存できる', async () => {
+    const game = new MahjongGame({ seed: 5, config: { length: 'tonpuu' } })
+    playSteps(game, 20)
+    const record = buildGameRecord(game, { id: 'g', startedAt: 'x', settings, opponents }, players, [])
+    const key = { gameId: 'g', decisionId: 1 }
+    await saveGame(record)
+    await saveEvaluation({ ...key, label: '打牌' } as Parameters<typeof saveEvaluation>[0])
+    await saveReviews([{ ...key, dueAt: '2026-12-24T00:00:00Z' } as Parameters<typeof saveReviews>[0][number]])
+    await saveQuizResult({ id: 'q', gameId: 'g' } as Parameters<typeof saveQuizResult>[0])
+    await saveFlag({ ...key, reasons: [], note: '', createdAt: 'x', updatedAt: 'x' })
+    const counts = async () =>
+      (await Promise.all([listGames(), listAllEvaluations(), listReviews(), listQuizzes(), listFlags()])).map((l) => l.length)
+    expect(await counts()).toEqual([1, 1, 1, 1, 1])
+
+    await clearRecords()
+    expect(await counts()).toEqual([0, 0, 0, 0, 0])
+    expect(await latestUnfinishedGame()).toBeUndefined()
+
+    await saveGame(record)
+    expect(await counts()).toEqual([1, 0, 0, 0, 0])
   })
 })

@@ -11,6 +11,7 @@ import { COLLECT_URL } from '../collect/config'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED } from '../plan/limit'
 import type { PlanState } from '../plan/usePlan'
+import { clearRecords, listGames } from '../storage/db'
 import { PurchaseNote } from './PurchaseNote'
 import { SOUND_LABELS, unlockAudio } from './sound'
 import { AI_SPEED_LABELS, type GameSettings } from './useGame'
@@ -43,6 +44,7 @@ export function SettingsScreen({
           </button>
           <h1 className="settings__title">設定</h1>
           <span className="settings__saved">変えるとすぐ保存されます</span>
+          <ClearRecords />
         </header>
 
         <div className="settings__fields">
@@ -140,6 +142,68 @@ export function SettingsScreen({
         </section>
       </div>
     </div>
+  )
+}
+
+/** 記録をすべて消す：この端末の対局・評価・復習・点数テストを空にする。押し間違えないよう確認をはさむ */
+function ClearRecords() {
+  const [open, setOpen] = useState(false)
+  const [count, setCount] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn--ghost"
+        onClick={() => {
+          setError(null)
+          setOpen(true)
+          listGames().then(
+            (games) => setCount(games.length),
+            () => setCount(null),
+          )
+        }}
+      >
+        記録を消す
+      </button>
+      {open && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="記録をすべて消す">
+          <div className="modal__card modal__card--small limit">
+            <p className="modal__message">この端末の記録をすべて消しますか？</p>
+            <p>
+              対局履歴{count !== null && `（${count}件）`}・途中の対局・弱点分析・復習問題・点数計算テストの成績が消えます。
+              <b>元には戻せません。</b>
+            </p>
+            <p className="muted">相手の強さや音などの設定は残ります。消したあとは、タイトルに戻ります。</p>
+            {error && <p className="tone--poor">消せませんでした：{error}</p>}
+            <div className="modal__buttons">
+              <button type="button" className="btn btn--plain" autoFocus disabled={busy} onClick={() => setOpen(false)}>
+                やめる
+              </button>
+              <button
+                type="button"
+                className="btn btn--win"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true)
+                  clearRecords().then(
+                    // 直前まで打っていた対局の自動保存や評価が後から書き戻さないよう、アプリごと読み込み直す
+                    () => window.location.reload(),
+                    (err: Error) => {
+                      setBusy(false)
+                      setError(err.message)
+                    },
+                  )
+                }}
+              >
+                {busy ? '消しています…' : 'すべて消す'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

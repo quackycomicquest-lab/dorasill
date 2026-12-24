@@ -181,8 +181,22 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   })
 }
 
+const STORES = ['games', 'evaluations', 'reviews', 'quizzes', 'flags'] as const
+
+/** 記録をすべて消す（設定と購入コードは localStorage にあるので残る）。1つの取引で行い、途中で失敗したら何も消えない */
+export async function clearRecords(): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORES, 'readwrite')
+    for (const name of STORES) tx.objectStore(name).clear()
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
 async function store(
-  name: 'games' | 'evaluations' | 'reviews' | 'quizzes' | 'flags',
+  name: (typeof STORES)[number],
   mode: IDBTransactionMode,
 ): Promise<IDBObjectStore> {
   const db = await openDb()
