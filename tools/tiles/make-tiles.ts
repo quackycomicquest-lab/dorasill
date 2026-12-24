@@ -1,5 +1,5 @@
 /**
- * 牌の表面の絵柄を図形（SVG）で組み立て、PNG に書き出す。絵柄はすべてこのファイルで描くので、権利はこのプロジェクトのもの。
+ * 牌の表面の絵柄を PNG に書き出す。萬子・筒子・字牌はこのファイルで図形（SVG）として描き、索子はぱくたその写真から切り出す（PHOTO）。
  * 漢字の書体は BIZ UD明朝（SIL Open Font License 1.1。tools/tiles/fonts/OFL.txt）。
  *
  *   SHARP_FROM=<sharp が入った node_modules の親フォルダ> npx tsx tools/tiles/make-tiles.ts [出力先] [牌の名前...]
@@ -217,15 +217,15 @@ function souzuSticks(n: number, red: boolean): Stick[] {
         ]),
       ]
     case 8:
-      // 上の段は「W」（外の2本は立て、内の2本を V 字に）、下の段は「M」（内の2本を山形に）
+      // 上の段は「M」（外の2本は立て、内の2本を山形に）、下の段は「W」（内の2本を V 字に）
       return [
         [11.5, 25.5, 31, g],
-        [25.5, 25.5, 31, g, -20],
-        [40.5, 25.5, 31, g, 20],
+        [25.5, 25.5, 31, g, 20],
+        [40.5, 25.5, 31, g, -20],
         [54.5, 25.5, 31, g],
         [11.5, 64.5, 31, g],
-        [25.5, 64.5, 31, g, 20],
-        [40.5, 64.5, 31, g, -20],
+        [25.5, 64.5, 31, g, -20],
+        [40.5, 64.5, 31, g, 20],
         [54.5, 64.5, 31, g],
       ]
     case 9:
@@ -312,33 +312,103 @@ export const ALL_TILES = [
 ]
 
 /**
- * 自作せず、配布素材（麻雀豆腐の牌画像。asset/pai-images/・git 管理外）の絵柄をそのまま使う牌。
- * 素材は牌の形まで描かれた 66×90px なので、白い地から絵柄の部分だけを切り抜いて、表面の模様の大きさ（8倍）に引き伸ばす。
- * 素材が無いときは、このファイルで描いた絵柄を使う。商用で使う前に、素材の利用許諾を確かめること（docs/plan.md）。
+ * 索子の絵柄は、ぱくたその写真（商用利用可・加工可。https://www.pakutaso.com/userpolicy.html ）から切り出す。
+ * 写真の原本は asset/pakutaso/（git に入れない）。原本が無いときは、このファイルで描いた絵柄を使う。
+ * 値は写真（2000×1333px）の中の、その牌が写っている範囲 [左, 上, 幅, 高さ]
  */
-const BORROWED: Record<string, string> = { s1: 'sou1', s8: 'sou8' }
-const ASSET_DIR = join(HERE, '..', '..', 'asset', 'pai-images')
+const PHOTO = join(HERE, '..', '..', 'asset', 'pakutaso', 'mahjong-tiles.webp')
+const PHOTO_BOX: Record<string, [number, number, number, number]> = {
+  s0: [450, 4, 142, 192],
+  s1: [1790, 206, 142, 190],
+  s2: [1500, 806, 140, 190],
+  s3: [1347, 806, 142, 190],
+  s4: [4, 612, 140, 190],
+  s5: [599, 406, 142, 192],
+  s6: [899, 406, 142, 190],
+  s7: [1347, 206, 142, 190],
+  s8: [1641, 206, 142, 190],
+  s9: [1347, 606, 142, 190],
+}
+/** 写真の1px を、牌の表面（66×90）のいくつ分の大きさで置くか */
+const PHOTO_UNIT = 0.4
+/** true：青みがかった写真の墨色を、索子の緑に直す。false：写真の色のまま */
+const PHOTO_GREEN = process.env.SOUZU_COLOR !== 'photo'
 
-async function cutOut(sharp: any, file: string): Promise<Buffer> {
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+async function cutOut(sharp: any, name: string): Promise<Buffer> {
+  const [left, top, w, h] = PHOTO_BOX[name]
+  const k = PHOTO_UNIT * SCALE
+  // 先に拡大してから切り抜くと、輪郭がなめらかになる
+  const { data, info } = await sharp(PHOTO)
+    .extract({ left, top, width: w, height: h })
+    .resize(Math.round(w * k), Math.round(h * k), { kernel: 'lanczos3' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
   const { width, height } = info as { width: number; height: number }
-  const out = Buffer.alloc(width * height * 4)
-  const EDGE = 4 // 牌の縁と影は使わない
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4
-      if (x < EDGE || y < EDGE || x >= width - EDGE || y >= height - EDGE || data[i + 3] === 0) continue
-      // 白い地に描かれた色を、透明な地に描いた色に戻す（白との混ざり具合を不透明度にする）
-      const m = Math.min(data[i], data[i + 1], data[i + 2])
-      const a = Math.min(1, Math.max(0, (1 - m / 255 - 0.06) / 0.94))
-      if (a === 0) continue
-      for (let c = 0; c < 3; c++) out[i + c] = Math.max(0, Math.min(255, Math.round(255 - (255 - data[i + c]) / a)))
-      out[i + 3] = Math.round(a * 255)
+  const n = width * height
+  const out = Buffer.alloc(n * 4)
+  const dark = rgb('#184a2f')
+  const light = rgb('#3f8a5e')
+  const redDark = rgb('#8e211b')
+  const redLight = rgb('#cf4a40')
+  for (let i = 0; i < n; i++) {
+    const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]]
+    const isRed = r - Math.max(g, b) > 10
+    // 白い地と、彫りのまわりの薄い青を透明にし、線だけを残す
+    // （線の上の白っぽい反射は残し、青い色は地に近いものとして薄く扱う）
+    const ink = isRed ? (g + b) / 2 : (r + g + b) / 3 + Math.max(0, b - r - 25) * 0.8
+    const a = clamp01((198 - ink) / 45)
+    if (a === 0) continue
+    let c = [r, g, b]
+    if (PHOTO_GREEN) {
+      // 彫りの濃淡は残して、色だけを緑・赤に置き換える
+      const t = clamp01(isRed ? (r - 90) / 150 : (ink - 25) / 110)
+      const [from, to] = isRed ? [redDark, redLight] : [dark, light]
+      c = from.map((v, x) => Math.round(v + (to[x] - v) * t))
+    }
+    out.set([...c, Math.round(a * 255)], i * 4)
+  }
+  // 範囲の端に触れている部分（牌どうしのすき間の影）と、ごく小さい点を消す
+  const seen = new Uint8Array(n)
+  let [x0, y0, x1, y1] = [width, height, 0, 0]
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || out[start * 4 + 3] === 0) continue
+    const part = [start]
+    seen[start] = 1
+    let edge = false
+    for (let q = 0; q < part.length; q++) {
+      const x = part[q] % width
+      const y = (part[q] - x) / width
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) edge = true
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        const m = ny * width + nx
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[m] || out[m * 4 + 3] === 0) continue
+        seen[m] = 1
+        part.push(m)
+      }
+    }
+    if (edge || part.length < 40) {
+      for (const m of part) out[m * 4 + 3] = 0
+      continue
+    }
+    for (const m of part) {
+      const x = m % width
+      const y = (m - x) / width
+      ;[x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
     }
   }
-  return sharp(out, { raw: { width, height, channels: 4 } })
-    .resize(W * SCALE, H * SCALE, { kernel: 'lanczos3' })
-    .sharpen({ sigma: 1.2 })
+  // 絵柄の範囲だけを、牌の中央に置く
+  const [aw, ah] = [x1 - x0 + 1, y1 - y0 + 1]
+  console.log(`${name}: ${(aw / SCALE).toFixed(1)}×${(ah / SCALE).toFixed(1)}`)
+  const art = await sharp(out, { raw: { width, height, channels: 4 } })
+    .extract({ left: x0, top: y0, width: aw, height: ah })
+    .png()
+    .toBuffer()
+  return sharp({ create: { width: W * SCALE, height: H * SCALE, channels: 4, background: '#0000' } })
+    .composite([{ input: art, left: Math.round((W * SCALE - aw) / 2), top: Math.round((H * SCALE - ah) / 2) }])
     .png({ compressionLevel: 9 })
     .toBuffer()
 }
@@ -357,9 +427,8 @@ async function main() {
   // 書体の設定を読ませてから sharp を読み込む
   const sharp = createRequire(join(from, 'package.json'))('sharp')
   for (const name of names.length ? names : ALL_TILES) {
-    const borrowed = BORROWED[name] && join(ASSET_DIR, `${BORROWED[name]}-66-90-l.png`)
-    if (borrowed && existsSync(borrowed)) {
-      writeFileSync(join(out, `${name}.png`), await cutOut(sharp, borrowed))
+    if (PHOTO_BOX[name] && existsSync(PHOTO)) {
+      writeFileSync(join(out, `${name}.png`), await cutOut(sharp, name))
       continue
     }
     const svg = tileSvg(name)

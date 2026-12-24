@@ -51,7 +51,7 @@ npm run dev
 
 ## 素材
 
-- 牌画像：`public/tiles/stand/`（手牌用。立てた牌を斜め上から）と `public/tiles/flat/`（結果画面などの牌用。寝かせた牌を手前から斜めに）と `public/tiles/top/`（3D の卓の上の牌の上面。真上から）。絵柄も本体もこのプロジェクトで作ったもの（1索・8索の絵柄だけは麻雀豆腐の素材から切り抜いて使っている。docs/plan.md）。`tools/tiles/make-tiles.ts` で表面の絵柄を描き（書体は BIZ UD明朝・SIL OFL）、`tools/tiles/render3d.py` で Blender の立体に貼って書き出す。`m1`〜`m9`・`p1`〜`p9`・`s1`〜`s9`・`z1`〜`z7`（東南西北白發中）、赤5は `m0`・`p0`・`s0`
+- 牌画像：`public/tiles/stand/`（手牌用。立てた牌を斜め上から）と `public/tiles/flat/`（結果画面などの牌用。寝かせた牌を手前から斜めに）と `public/tiles/top/`（3D の卓の上の牌の上面。真上から）。本体と、萬子・筒子・字牌の絵柄はこのプロジェクトで作ったもの。索子の絵柄は[ぱくたそ](https://www.pakutaso.com)の写真から切り出し、色を緑に直したもの（原本は `asset/pakutaso/`・git 管理外。docs/plan.md）。`tools/tiles/make-tiles.ts` で表面の絵柄を描き（書体は BIZ UD明朝・SIL OFL）、`tools/tiles/render3d.py` で Blender の立体に貼って書き出す。`m1`〜`m9`・`p1`〜`p9`・`s1`〜`s9`・`z1`〜`z7`（東南西北白發中）、赤5は `m0`・`p0`・`s0`
 - 立直棒：`public/tiles/riichi-stick.png`
 
 ## 対局画面の操作
