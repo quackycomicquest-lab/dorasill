@@ -24,7 +24,7 @@ interface Props {
   openHands?: { hands: PhysicalTile[][]; drawn: { seat: Seat; tileId: number } | null }
 }
 
-const RIICHI_STICK = `${import.meta.env.BASE_URL}tiles/riichi-stick.png`
+const RIICHI_STICK = `${import.meta.env.BASE_URL}tiles/riichi-stick.svg`
 
 export function Board({ view, players, activeSeat, openHands }: Props) {
   const r = view.round

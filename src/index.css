@@ -970,14 +970,15 @@ button {
   box-shadow: 0 0 0 0.15cqw var(--tile-back-edge);
 }
 
-/* 立直棒（卓の上、河の手前） */
+/* 立直棒（中央パネルの縁に添えて置く）。パネルと同じ高さにして、手前の棒が捨て牌の厚みに、奥の棒がパネルに隠れないようにする */
 .riichi-stick {
   position: absolute;
-  left: calc(50% - 0.45cqw);
-  top: calc(50% + 15cqw - 5.5cqw);
-  width: 0.9cqw;
-  height: 11cqw;
-  transform: translateZ(0.15cqw) rotate(90deg);
+  left: calc(50% - 0.75cqw);
+  top: calc(50% + 14.2cqw - 6.5cqw);
+  /* 細いとスマホで見えない */
+  width: 1.5cqw;
+  height: 13cqw;
+  transform: translateZ(var(--center-h)) rotate(90deg);
   filter: drop-shadow(0 0.2cqw 0.3cqw rgb(32 37 31 / 0.3));
 }
 
