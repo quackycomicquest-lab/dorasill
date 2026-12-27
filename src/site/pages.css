@@ -1,0 +1,186 @@
+/* 読み物のページ（pages/*.html）。色はアプリ（src/index.css）と同じ値。縦に長い文章なので、アプリの画面とは別に持つ */
+:root {
+  --bg: #f5f6f3;
+  --panel: #ffffff;
+  --line: #e2e5df;
+  --text: #20251f;
+  --muted: #5f6a62;
+  --accent: #f5c842;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  line-height: 1.85;
+  -webkit-text-size-adjust: 100%;
+}
+.doc__bar,
+.doc__footer,
+.doc {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.doc__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: 12px;
+}
+.doc__brand {
+  color: inherit;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+.doc__open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.doc {
+  padding-top: 24px;
+  padding-bottom: 32px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+@media (min-width: 800px) {
+  .doc {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+}
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.7rem;
+  line-height: 1.4;
+}
+h2 {
+  margin: 2.2em 0 0.5em;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+h3 {
+  margin: 1.4em 0 0.2em;
+  font-size: 1rem;
+}
+p,
+ul,
+ol,
+dl {
+  margin: 0 0 1em;
+}
+ul,
+ol {
+  padding-left: 1.4em;
+}
+li {
+  margin-bottom: 0.4em;
+}
+dt {
+  font-weight: 700;
+}
+dd {
+  margin: 0 0 0.8em;
+}
+a {
+  color: #1f5f9e;
+  text-underline-offset: 0.2em;
+}
+.doc__lead {
+  color: var(--muted);
+}
+figure {
+  margin: 1.5em 0;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+th,
+td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+tbody th {
+  width: 9em;
+}
+/* 見出し行のある表は、最後の列（説明）以外を折り返さない */
+thead ~ tbody td:not(:last-child) {
+  white-space: nowrap;
+}
+/* 手牌の例：14枚を1列に並べ、狭い画面では縮める */
+.tiles {
+  display: flex;
+  gap: 2px;
+  max-width: 560px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #e3e5df;
+}
+.tiles img {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  height: auto;
+}
+.tiles img:last-child {
+  margin-left: 6px;
+}
+.ad {
+  margin-top: 2.5em;
+  min-height: 120px;
+}
+.ad__label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.doc__footer {
+  padding-top: 20px;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.doc__footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.doc__footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

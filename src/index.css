@@ -400,6 +400,29 @@ button {
   color: var(--muted);
   line-height: 1.6;
 }
+/* 使い方・プライバシーポリシーなどの読み物へのリンク */
+.title__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 0.8rem;
+}
+.title__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--muted);
+}
+/* 広告の枠（src/ui/AdSlot.tsx）。上の一覧と離して、間違えて押さないようにする */
+.ad {
+  margin-top: 32px;
+  min-height: 100px;
+}
+.ad__label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
 .title__intro {
   display: flex;
   flex-direction: column;

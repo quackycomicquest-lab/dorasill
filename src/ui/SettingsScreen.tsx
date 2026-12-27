@@ -10,6 +10,7 @@ import { scheduleFlagSync } from '../collect/flagSync'
 import { COLLECT_URL } from '../collect/config'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED } from '../plan/limit'
+import { planVisible } from '../plan/seller'
 import type { PlanState } from '../plan/usePlan'
 import { clearRecords, listGames } from '../storage/db'
 import { PurchaseNote } from './PurchaseNote'
@@ -125,7 +126,9 @@ export function SettingsScreen({
           )}
         </div>
 
-        <PlanSection plan={plan} onRegister={onRegister} onRemove={onRemoveLicense} onLegal={onLegal} />
+        {(planVisible() || plan.license) && (
+          <PlanSection plan={plan} onRegister={onRegister} onRemove={onRemoveLicense} onLegal={onLegal} />
+        )}
 
         <section className="settings__opponents" aria-label="対戦相手のタイプ">
           <p className="settings__note">

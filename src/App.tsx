@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/limit'
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
+import { PAGES } from './site/config'
 import { latestUnfinishedGame, listEvaluations, listGames, type GameRecord } from './storage/db'
 import type { ReviewRequest } from './ui/AnalysisSection'
 import { GameScreen } from './ui/GameScreen'
@@ -159,6 +160,13 @@ export default function App() {
           </h1>
           <p className="title__tagline">Think. Play. Improve.</p>
           <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
+          <nav className="title__links" aria-label="このアプリについて">
+            {PAGES.map((p) => (
+              <a key={p.file} href={`${import.meta.env.BASE_URL}pages/${p.file}`}>
+                {p.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
         <div className="title__actions">
@@ -250,13 +258,7 @@ function PlanLine({
       </button>
     )
   }
-  if (!FREE_LIMIT_ENABLED) {
-    return (
-      <button type="button" className="title__plan" onClick={onOpen}>
-        今は対局の回数制限がありません
-      </button>
-    )
-  }
+  if (!FREE_LIMIT_ENABLED) return null
   return (
     <button type="button" className={`title__plan ${remaining === 0 ? 'is-empty' : ''}`} onClick={onOpen}>
       <span>

@@ -75,10 +75,14 @@ npm run dev
 
 ## 無料版と無制限版
 
+> 今は回数制限を止め、売ってもいないので、画面には無制限版の案内も購入コードの欄も出ない（`src/plan/seller.ts` の `planVisible`）。
+
 無料版は1日3回まで新しい対局を始められる（再開・分析・履歴は回数に関係なく使える）。無制限版（月額）は購入コードを設定画面で入れると回数の制限がなくなる。売り方は Stripe の決済リンク（毎月の自動請求）で、購入コードは `npx tsx bench/issue-license.ts --email` で作ってメールで送る。購入ボタンと特定商取引法の表記は `src/plan/seller.ts` を埋めると出る。仕組み・Stripe の準備・限界は [plan.md](docs/plan.md)。
 
 ## オフライン・iPhone
 
 公開URL：**https://quackycomicquest-lab.github.io/dorasill/**（`main` に push すると GitHub Actions がテスト・ビルドして自動で公開）
+
+公開先のアドレス・問い合わせ先・広告の設定は [src/site/config.ts](src/site/config.ts) の1か所にまとめてある。使い方・評価の見方・プライバシーポリシー・運営のページは `pages/`。公開の手順は [release.md](docs/release.md)。
 
 iPhone の Safari で開き、共有 →「ホーム画面に追加」で、オフラインでも対局と評価ができるアプリとして使える（PWA）。詳しくは [storage-and-pwa.md](docs/storage-and-pwa.md)。

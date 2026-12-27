@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>評価の見方｜DORASILL</title>
+    <meta name="description" content="DORASILL の評価点・期待値の差・和了率・放銃率・向聴・受入の意味と、評価の計算のしかた、苦手なところを、実際の計算例で説明します。" />
+    <link rel="canonical" href="__SITE_URL__pages/evaluation.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="../src/site/pages.css" />
+    <!--site:ad-meta-->
+    <!--site:ad-head-->
+  </head>
+  <body>
+    <!--site:header-->
+    <main class="doc">
+      <h1>評価の見方</h1>
+      <p class="doc__lead">DORASILL は、打牌のたびに「この局が終わるまでに、平均で何点の得か損か」を候補ごとに計算し、一番良い候補との差を点数にしています。</p>
+
+      <figure>
+        <img src="./img/review.webp" alt="振り返り画面。5筒を切った判断が57点で、最善は白と表示されている" width="805" height="503" />
+        <figcaption>5筒を切って57点だった場面。最善の白を切っていれば、平均で322点ぶん良かったという評価です。</figcaption>
+      </figure>
+
+      <h2>点数の目安</h2>
+      <table>
+        <thead><tr><th scope="col">点数</th><th scope="col">表示</th><th scope="col">意味</th></tr></thead>
+        <tbody>
+          <tr><td>90〜100</td><td>好判断</td><td>最善か、最善とほとんど差がない</td></tr>
+          <tr><td>70〜89</td><td>まずまず</td><td>少し損だが、大きな問題ではない</td></tr>
+          <tr><td>50〜69</td><td>改善の余地</td><td>もっと良い選択があった</td></tr>
+          <tr><td>0〜49</td><td>要復習</td><td>はっきり損な選択だった</td></tr>
+        </tbody>
+      </table>
+      <p>70点未満の判断は、復習問題に入ります。点数は「最善と違うか」ではなく「どれだけ損か」で決まるので、最善と違う牌を切っても、差が小さければ高い点が付きます。</p>
+
+      <h2>表の数字</h2>
+      <dl>
+        <dt>差</dt>
+        <dd>最善の候補と比べて、平均で何点損かです。「−322点」なら、同じ場面を何度も打つと、1回あたり322点ずつ損をするという意味です。</dd>
+        <dt>和了率</dt>
+        <dd>その牌を切ったあと、この局で自分が和了できる見込みです。</dd>
+        <dt>放銃率</dt>
+        <dd>この局が終わるまでに、自分がロンされる見込みです。下の比較にある「打牌の放銃率」は、今切る1枚だけの危険度です。</dd>
+        <dt>向聴（シャンテン）</dt>
+        <dd>聴牌まであと何枚の入れ替えが必要かです。0なら聴牌しています。</dd>
+        <dt>受入（受け入れ）</dt>
+        <dd>引くと手が一歩進む牌の、残りの枚数です。</dd>
+        <dt>平均打点</dt>
+        <dd>和了できたときの、平均の点数です。</dd>
+      </dl>
+
+      <h2>計算の例：役のない聴牌で、立直するか</h2>
+      <p class="tiles" role="img" aria-label="一二三萬、四五六筒、七八九索、二四索、九九萬、東"><img src="/tiles/top/m1.png" alt="" width="34" height="46" /><img src="/tiles/top/m2.png" alt="" width="34" height="46" /><img src="/tiles/top/m3.png" alt="" width="34" height="46" /><img src="/tiles/top/p4.png" alt="" width="34" height="46" /><img src="/tiles/top/p5.png" alt="" width="34" height="46" /><img src="/tiles/top/p6.png" alt="" width="34" height="46" /><img src="/tiles/top/s7.png" alt="" width="34" height="46" /><img src="/tiles/top/s8.png" alt="" width="34" height="46" /><img src="/tiles/top/s9.png" alt="" width="34" height="46" /><img src="/tiles/top/s2.png" alt="" width="34" height="46" /><img src="/tiles/top/s4.png" alt="" width="34" height="46" /><img src="/tiles/top/m9.png" alt="" width="34" height="46" /><img src="/tiles/top/m9.png" alt="" width="34" height="46" /><img src="/tiles/top/z1.png" alt="" width="34" height="46" /></p>
+      <p>東を切ると、3索待ちの聴牌です。ただし役がないので、立直しなければロンできません。この場面を DORASILL で計算すると、次のようになりました。</p>
+      <table>
+        <thead><tr><th scope="col">選択</th><th scope="col">評価</th><th scope="col">差</th><th scope="col">和了率</th><th scope="col">平均打点</th></tr></thead>
+        <tbody>
+          <tr><td>東を切って立直</td><td>100点</td><td>最善</td><td>48%</td><td>2,120点</td></tr>
+          <tr><td>東を切ってダマ</td><td>66点</td><td>−367点</td><td>24%</td><td>1,100点</td></tr>
+        </tbody>
+      </table>
+      <p>待ちは3索の4枚だけで、良い形ではありません。それでも立直が上に来るのは、立直すればロンで和了できるようになり、和了率が24%から48%へ、平均打点も約2倍になるからです。切る牌は同じでも、立直するかどうかで評価が34点変わります。</p>
+
+      <h2>どうやって計算しているか</h2>
+      <ol>
+        <li>切れる牌、鳴ける組み合わせなど、その場面で選べる行動をすべて挙げます。</li>
+        <li>見えていない牌をでたらめに並べ替え、局の終わりまで打つことを、候補ごとに100〜400回試します。上位の候補と、あなたが選んだ候補は、さらに多く試します。</li>
+        <li>和了の点数、放銃の失点、ほかの人のツモの支払い、流局のときの聴牌料などを足し引きして、平均を出します。</li>
+      </ol>
+      <p>相手の手牌や、これから引く牌をのぞき見ることはありません。使うのは、あなたの席から見える情報だけです。ほかの人が和了する早さや、牌ごとの危険度には、コンピューターどうしの対局8,000半荘から測った値を使っています。</p>
+
+      <h2>評価が苦手なこと</h2>
+      <p>評価は絶対の正解ではありません。次のことを知ったうえで使ってください。</p>
+      <ul>
+        <li><b>順位は考えていません。</b>見ているのは、この局の点数の損得だけです。オーラスで「2着を守るために降りる」ような判断は、低く評価されることがあります。</li>
+        <li><b>相手のくせは読んでいません。</b>河や鳴きから、手の内を細かく推理することはしません。</li>
+        <li><b>「暫定評価」は参考程度に見てください。</b>立直や仕掛けが入っている場面、カンの場面、候補の差が小さい場面では、誤差が大きくなります。</li>
+      </ul>
+      <p>1打ごとの点数に一喜一憂するより、対局履歴の「弱点分析・復習」で、どの種類の判断で損をしているかを見るのがおすすめです。</p>
+
+      <!--site:ad-->
+    </main>
+    <!--site:footer-->
+  </body>
+</html>

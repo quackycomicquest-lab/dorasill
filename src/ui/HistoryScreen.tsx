@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { listGames, type GameRecord } from '../storage/db'
+import { AdSlot } from './AdSlot'
 import { AnalysisSection, type ReviewRequest } from './AnalysisSection'
 import { ReplayScreen } from './ReplayScreen'
 import { scoreGrade } from './labels'
@@ -63,6 +64,7 @@ export function HistoryScreen({
         </div>
       </header>
       {tab === 'analysis' ? <AnalysisSection onReview={onReview} /> : <GameList games={games} error={error} onPick={setSelected} />}
+      <AdSlot place="history" />
     </div>
   )
 }

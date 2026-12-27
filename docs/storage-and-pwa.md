@@ -35,7 +35,7 @@
 
 公開先：**https://quackycomicquest-lab.github.io/dorasill/**（GitHub Pages）
 
-- `main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）がテスト → ビルド（`BASE_PATH=/dorasill/`）→ 公開まで自動で行う。テストが失敗したら公開されない。
+- `main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）がテスト → ビルド（公開先のサブパスは `src/site/config.ts` の `SITE_URL` から決まる）→ 公開まで自動で行う。テストが失敗したら公開されない。
 - 公開URLは知っている人なら誰でも開けるが、対局データは各端末の IndexedDB にだけ保存され、サーバーには送られない。
 
 iPhone のホーム画面に追加する手順：
@@ -49,6 +49,6 @@ iPhone のホーム画面に追加する手順：
 ローカルで公開時と同じ形を確かめるには：
 
 ```bash
-BASE_PATH=/dorasill/ npm run build
+npm run build
 npx vite preview --base /dorasill/
 ```

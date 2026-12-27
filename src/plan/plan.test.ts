@@ -72,3 +72,12 @@ describe('売る準備', () => {
     expect(readyToSell()).toBe(false) // 今の設定はまだ空
   })
 })
+
+describe('無制限版の案内を出すか', () => {
+  it('回数制限をかけておらず、売ってもいなければ出さない', async () => {
+    const { planVisible } = await import('./seller')
+    expect(planVisible(false, false)).toBe(false)
+    expect(planVisible(true, false)).toBe(true)
+    expect(planVisible(false, true)).toBe(true)
+  })
+})

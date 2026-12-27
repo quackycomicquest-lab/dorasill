@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { PAGES } from './config'
+import { fillSiteParts, siteFiles } from './html'
+
+const none = { url: 'https://example.com/', contact: { operator: null, url: null }, adsense: { client: null, slots: { history: null, article: null } } }
+const filled = {
+  url: 'https://example.com/',
+  contact: { operator: 'A&B', url: 'https://forms.example.com/x' },
+  adsense: { client: 'ca-pub-1234567890123456', slots: { history: '1', article: '2' } },
+}
+const sources = import.meta.glob<string>('../../pages/*.html', { query: '?raw', import: 'default', eager: true })
+const read = (file: string) => sources[`../../pages/${file}`]
+
+describe('読み物のページ', () => {
+  it.each(PAGES.map((p) => p.file))('%s：部品が全部入り、置き換え残しがない', (file) => {
+    for (const site of [none, filled]) {
+      const html = fillSiteParts(read(file), site)
+      expect(html).not.toMatch(/<!--site:|__SITE_URL__/)
+      expect(html).toContain(`<link rel="canonical" href="https://example.com/pages/${file}" />`)
+      for (const p of PAGES) expect(html).toContain(`href="${p.file}"`)
+    }
+  })
+
+  it('広告の設定が空なら、広告のタグも ads.txt も出さない', () => {
+    for (const p of PAGES) expect(fillSiteParts(read(p.file), none)).not.toMatch(/googlesyndication|google-adsense-account|adsbygoogle/)
+    expect(siteFiles(none)['ads.txt']).toBeUndefined()
+  })
+
+  it('審査の申し込み中（ID だけ）は、所有確認のタグと Cookie の説明だけを出し、広告は読み込まない', () => {
+    const applying = { ...filled, adsense: { client: filled.adsense.client, slots: { history: null, article: null } } }
+    const privacy = fillSiteParts(read('privacy.html'), applying)
+    expect(privacy).toContain('content="ca-pub-1234567890123456"')
+    expect(privacy).toContain('Google AdSense を使っています')
+    expect(fillSiteParts(read('guide.html'), applying)).not.toContain('googlesyndication')
+    expect(siteFiles(applying)['ads.txt']).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n')
+  })
+
+  it('広告は使い方と評価の見方だけに出し、ほかのページでは広告のスクリプトも読まない', () => {
+    const withAds = PAGES.map((p) => p.file).filter((f) => fillSiteParts(read(f), filled).includes('googlesyndication'))
+    expect(withAds).toEqual(['guide.html', 'evaluation.html'])
+  })
+
+  it('知らない部品の名前は、公開前に気づけるようエラーにする', () => {
+    expect(() => fillSiteParts('<!--site:typo-->', none)).toThrow('typo')
+  })
+})
