@@ -374,6 +374,13 @@ button {
   flex-direction: column;
   gap: 16px;
 }
+/* 作り手のロゴ（法人HPの左上と同じ画像・同じ高さ） */
+.title__maker {
+  align-self: flex-start;
+  width: auto;
+  height: 56px;
+  margin-bottom: 8px;
+}
 .title__brand {
   margin: 0;
   font-size: 1.7rem;

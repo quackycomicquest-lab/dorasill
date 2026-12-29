@@ -155,6 +155,13 @@ export default function App() {
     <div className="title">
       <div className="title__card">
         <div className="title__intro">
+          <img
+            className="title__maker"
+            src={`${import.meta.env.BASE_URL}brand/plotduck.png`}
+            alt="PLOT DUCK'S PRODUCTS"
+            width={300}
+            height={198}
+          />
           <h1 className="title__brand">
             DORASILL{' '}<span className="title__kind">打牌解析エンジン</span>
           </h1>
