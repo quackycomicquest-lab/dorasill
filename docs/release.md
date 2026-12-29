@@ -15,7 +15,7 @@ AdSense に登録できるのは `example.com` の形だけ。`○○.github.io`
 
 ## 2. 問い合わせ先
 
-`CONTACT.operator`（運営者名）は PLOT DUCK'S PRODUCTS。残りは `CONTACT.url`（Google フォームなど）。空のあいだは「お問い合わせ先は準備中です」と出るので、**AdSense の申し込みより前に埋める**。
+`CONTACT.operator`（運営者名）は PLOT DUCK'S PRODUCTS。`CONTACT.url` と `CONTACT.label`（問い合わせ先）は X（@plotduck）。フォームなどに変えるときは、この2つと、プライバシーポリシーの「お問い合わせでいただいた情報」を直す。
 
 ## 3. AdSense
 

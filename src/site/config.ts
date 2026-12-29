@@ -9,8 +9,10 @@ export const SITE_URL = 'https://quackycomicquest-lab.github.io/dorasill/'
 export const CONTACT = {
   /** 運営者として載せる名前（屋号・ハンドルネームでよい） */
   operator: "PLOT DUCK'S PRODUCTS" as string | null,
-  /** 問い合わせフォームの URL か 'mailto:…'。誰でも見られるので、普段使いのメールアドレスは書かない */
-  url: null as string | null,
+  /** 問い合わせ先の URL（X・フォームなど）。誰でも見られるので、普段使いのメールアドレスは書かない */
+  url: 'https://x.com/plotduck' as string | null,
+  /** 問い合わせ先の呼び名（リンクの文字） */
+  label: 'X（@plotduck）',
 }
 
 export const ADSENSE = {

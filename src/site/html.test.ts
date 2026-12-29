@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { FROM_APP_KEY, PAGES } from './config'
 import { fillSiteParts, siteFiles } from './html'
 
-const none = { url: 'https://example.com/', contact: { operator: null, url: null }, adsense: { client: null, slots: { history: null, article: null } } }
+const none = { url: 'https://example.com/', contact: { operator: null, url: null, label: '' }, adsense: { client: null, slots: { history: null, article: null } } }
 const filled = {
   url: 'https://example.com/',
-  contact: { operator: 'A&B', url: 'https://forms.example.com/x' },
+  contact: { operator: 'A&B', url: 'https://forms.example.com/x', label: 'フォーム' },
   adsense: { client: 'ca-pub-1234567890123456', slots: { history: '1', article: '2' } },
 }
 const sources = import.meta.glob<string>('../../pages/*.html', { query: '?raw', import: 'default', eager: true })
@@ -41,6 +41,11 @@ describe('読み物のページ', () => {
   it('広告は使い方と評価の見方だけに出し、ほかのページでは広告のスクリプトも読まない', () => {
     const withAds = PAGES.map((p) => p.file).filter((f) => fillSiteParts(read(f), filled).includes('googlesyndication'))
     expect(withAds).toEqual(['guide.html', 'evaluation.html'])
+  })
+
+  it('問い合わせ先は、決まっていればリンクを、決まっていなければ準備中と出す', () => {
+    expect(fillSiteParts(read('about.html'), filled)).toMatch(/href="https:\/\/forms\.example\.com\/x"[^>]*>フォーム<\/a>/)
+    expect(fillSiteParts(read('about.html'), none)).toContain('準備中')
   })
 
   it('知らない部品の名前は、公開前に気づけるようエラーにする', () => {

@@ -45,7 +45,7 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
       <p>DORASILL 打牌解析エンジン</p>
     </footer>`,
     contact: site.contact.url
-      ? `<p><a href="${escape(site.contact.url)}">お問い合わせはこちら</a>。不具合は、端末の種類（iPhone・Android・パソコン）と、起きたことを書いていただけると助かります。</p>`
+      ? `<p><a href="${escape(site.contact.url)}" target="_blank" rel="noopener">${escape(site.contact.label)}</a>までお願いします。不具合は、端末の種類（iPhone・Android・パソコン）と、起きたことを書いていただけると助かります。</p>`
       : '<p>お問い合わせ先は準備中です。</p>',
     operator: site.contact.operator ? `<p>運営：${escape(site.contact.operator)}</p>` : '',
     'privacy-ads': client
