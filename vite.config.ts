@@ -81,6 +81,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
+          // アドレスが変わって転送されたとき。転送後の中身をそのまま返すとブラウザが画面を開かないので、転送先へ移らせる
+          if (res.redirected) return Response.redirect(res.url)
           // 404 などのエラーの画面は覚えない
           if (res.ok) {
             const copy = res.clone()
