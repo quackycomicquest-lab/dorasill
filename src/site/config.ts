@@ -3,8 +3,8 @@
  * null の項目は画面にも HTML にも出ない。手順は docs/release.md
  */
 
-/** 公開先のアドレス（最後の / まで）。独自ドメインにしたら 'https://example.com/' の形に変える */
-export const SITE_URL = 'https://quackycomicquest-lab.github.io/dorasill/'
+/** 公開先のアドレス（最後の / まで）。GitHub Pages の独自ドメインの設定と合わせる */
+export const SITE_URL = 'https://dorasill.plotduck.com/'
 
 export const CONTACT = {
   /** 運営者として載せる名前（屋号・ハンドルネームでよい） */

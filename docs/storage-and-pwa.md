@@ -33,7 +33,7 @@
 
 ## 公開と iPhone での使い方
 
-公開先：**https://quackycomicquest-lab.github.io/dorasill/**（GitHub Pages）
+公開先：**https://dorasill.plotduck.com/**（GitHub Pages）
 
 - `main` ブランチに push すると、GitHub Actions（`.github/workflows/deploy.yml`）がテスト → ビルド（公開先のサブパスは `src/site/config.ts` の `SITE_URL` から決まる）→ 公開まで自動で行う。テストが失敗したら公開されない。
 - 公開URLは知っている人なら誰でも開けるが、対局データは各端末の IndexedDB にだけ保存され、サーバーには送られない。

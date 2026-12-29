@@ -81,7 +81,7 @@ npm run dev
 
 ## オフライン・iPhone
 
-公開URL：**https://quackycomicquest-lab.github.io/dorasill/**（`main` に push すると GitHub Actions がテスト・ビルドして自動で公開）
+公開URL：**https://dorasill.plotduck.com/**（`main` に push すると GitHub Actions がテスト・ビルドして自動で公開）
 
 公開先のアドレス・問い合わせ先・広告の設定は [src/site/config.ts](src/site/config.ts) の1か所にまとめてある。使い方・評価の見方・作者について・プライバシーポリシー・運営のページは `pages/`。公開の手順は [release.md](docs/release.md)。
 

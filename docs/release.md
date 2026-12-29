@@ -4,14 +4,15 @@
 
 ## 1. 独自ドメイン
 
-AdSense に登録できるのは `example.com` の形だけ。`○○.github.io` のようなサブドメインや、`/dorasill/` のようなフォルダは登録できない（[AdSense ヘルプ](https://support.google.com/adsense/answer/2784438?hl=en)、2026-12-25 確認）。
+アプリのアドレスは `https://dorasill.plotduck.com/`（2026-12-29 に github.io から切り替え）。
 
-1. ドメインを買う（持ち主がやる）。
-2. ドメインの会社の DNS の設定で、A レコードに GitHub Pages の4つの番号を入れる。番号は変わることがあるので、[GitHub の説明](https://docs.github.com/ja/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)で確かめる。
-3. GitHub のリポジトリの Settings → Pages → Custom domain にドメインを入れ、「Enforce HTTPS」を入れる。
-4. `SITE_URL` を `https://ドメイン/` に変えて push する。2・3 と同じ日に行う（ずれている間は画面が崩れる）。
+- `plotduck.com` の登録と更新はエックスサーバー、DNS は Cloudflare。`https://plotduck.com/` は法人HPが使う（学習系アプリのリポジトリの D-077・D-078）。
+- DNS：Cloudflare に `CNAME` `dorasill` → `quackycomicquest-lab.github.io`（プロキシはオフ＝DNS only。オンにすると GitHub が証明書を作れないことがある）。
+- GitHub：リポジトリの Settings → Pages → Custom domain に `dorasill.plotduck.com`。GitHub に登録してから DNS を足す（逆だと、ほかの人にそのアドレスを使われるおそれがある）。DNS を消すときは、先に GitHub 側の設定も外す。
+- アプリ：`SITE_URL`。
+- 前のアドレス（`https://quackycomicquest-lab.github.io/dorasill/`）を開くと、新しいアドレスへ転送される。**記録はアドレスごとに別なので引き継がれない。** ホーム画面のアイコンも追加し直す。
 
-**保存した記録はアドレスごとに別なので、github.io で打った記録は新しいドメインに引き継がれない。** 利用者が増える前に行う。
+AdSense に登録できるのは `plotduck.com` の形だけで、`dorasill.plotduck.com` では登録できない（[AdSense ヘルプ](https://support.google.com/adsense/answer/12170421?hl=en)、2026-12-29 確認）。先に法人HPを公開する。`ads.txt` も `https://plotduck.com/ads.txt` に置く見込み（サブドメインでの扱いはヘルプに書かれておらず、申し込むときに確かめる）。
 
 ## 2. 問い合わせ先
 
@@ -19,7 +20,7 @@ AdSense に登録できるのは `example.com` の形だけ。`○○.github.io`
 
 ## 3. AdSense
 
-1. 独自ドメインで公開できてから、AdSense に申し込む（持ち主がやる）。
+1. 法人HP（`https://plotduck.com/`）を公開してから、`plotduck.com` で AdSense に申し込む（持ち主がやる）。所有確認のタグか `ads.txt` は法人HPの側にも入れる。
 2. もらった ID（`ca-pub-…`）を `ADSENSE.client` に入れて push する。所有確認のタグ、`ads.txt`、プライバシーポリシーの広告の説明が出る。広告はまだ出ない。
 3. AdSense の画面で審査を申し込む。通常は数日、場合により2〜4週間。
 4. **「自動広告」はオフのままにする。** オンにすると、読み物のページで Google が決めた場所にも広告が出る。
@@ -32,8 +33,8 @@ AdSense に登録できるのは `example.com` の形だけ。`○○.github.io`
 
 ## 4. 公開の前の確認
 
-- [ ] `SITE_URL` が新しいドメイン
-- [ ] 問い合わせ先が埋まっている
+- [x] `SITE_URL` が新しいドメイン
+- [x] 問い合わせ先が埋まっている
 - [ ] iPhone と Android の実機で、対局・評価・復習・ホーム画面への追加・オフラインを試した
 - [ ] プライバシーポリシーの制定日（今は 2027年1月1日）が公開日に合っている
 
