@@ -3,10 +3,18 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { startFlagSync } from './collect/flagSync'
+import { FROM_APP_KEY } from './site/config'
 import { setupViewport } from './viewport'
 
 // iPhone は開いた時から横画面（縦持ちなら画面ごと回す）
 setupViewport()
+
+// 使い方などの読み物へ移っても横画面のままにするための印
+try {
+  sessionStorage.setItem(FROM_APP_KEY, '1')
+} catch {
+  /* 保存が禁止された端末では、読み物は縦で出る */
+}
 
 // 要検証の印を、開発者の受け取り口へ自動で送る（送り残しがあれば起動時に送る）
 startFlagSync()

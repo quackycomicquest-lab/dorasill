@@ -184,3 +184,49 @@ thead ~ tbody td:not(:last-child) {
   align-items: center;
   min-height: 44px;
 }
+
+.doc__logo {
+  width: auto;
+  height: 72px;
+  margin: 8px 0 12px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+/* アプリから開いた縦持ちのスマホ：アプリ（src/index.css の html.phone-rotated #root）と同じく、画面ごと右に90度回す。
+   条件は src/viewport.ts と同じ。幅と高さはスクリプトが測った値を使い、届く前は画面の単位でしのぐ */
+@media (orientation: portrait) and (max-width: 540px) and (pointer: coarse) {
+  html.from-app {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  html.from-app body {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--app-w, 100dvh);
+    height: var(--app-h, 100vw);
+    /* 左はステータスバーとその下のぼかし、右はホームバーを避ける */
+    padding: 0 env(safe-area-inset-bottom, 0px) 0 calc(env(safe-area-inset-top, 0px) + 24px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    transform-origin: top left;
+    transform: translateX(var(--vp-w, 100vw)) rotate(90deg);
+  }
+  html.from-app .doc__bar {
+    padding-top: 12px;
+  }
+}

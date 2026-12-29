@@ -8,7 +8,7 @@ export const SITE_URL = 'https://quackycomicquest-lab.github.io/dorasill/'
 
 export const CONTACT = {
   /** 運営者として載せる名前（屋号・ハンドルネームでよい） */
-  operator: null as string | null,
+  operator: "PLOT DUCK'S PRODUCTS" as string | null,
   /** 問い合わせフォームの URL か 'mailto:…'。誰でも見られるので、普段使いのメールアドレスは書かない */
   url: null as string | null,
 }
@@ -29,6 +29,10 @@ export const ADSENSE = {
 export const PAGES = [
   { file: 'guide.html', label: '使い方' },
   { file: 'evaluation.html', label: '評価の見方' },
+  { file: 'author.html', label: '作者について' },
   { file: 'privacy.html', label: 'プライバシーポリシー' },
   { file: 'about.html', label: '運営・問い合わせ' },
 ] as const
+
+/** アプリを開いたタブに付ける印（sessionStorage）。読み物のページは、これがあるときだけアプリと同じ横画面で出す */
+export const FROM_APP_KEY = 'dorasill:from-app'

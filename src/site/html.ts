@@ -1,7 +1,7 @@
 /**
  * 読み物のページ（pages/*.html）の共通部品を差し込み、公開用の ads.txt・sitemap.xml・robots.txt の中身を作る（vite.config.ts から使う）
  */
-import { ADSENSE, CONTACT, PAGES, SITE_URL } from './config.ts'
+import { ADSENSE, CONTACT, FROM_APP_KEY, PAGES, SITE_URL } from './config.ts'
 
 type Site = { url: string; contact: typeof CONTACT; adsense: typeof ADSENSE }
 const SITE: Site = { url: SITE_URL, contact: CONTACT, adsense: ADSENSE }
@@ -17,13 +17,22 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
   const nav = PAGES.map((p) => `<a href="${p.file}">${p.label}</a>`).join('\n        ')
   const ad = client && slots.article
   const parts: Record<string, string> = {
+    // アプリから開いたか（印があるか）を、最初に画面を描く前に調べる。ホーム画面から開いたときの見た目もアプリにそろえる
+    app: `<meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>try { if (sessionStorage.getItem('${FROM_APP_KEY}')) document.documentElement.classList.add('from-app') } catch {}</script>
+    <script type="module" src="../src/site/page.ts"></script>`,
     // 所有確認のタグ。広告を出すスクリプトは、広告を置いた場所でだけ読む（対局中に出さないため）
     'ad-meta': client ? `<meta name="google-adsense-account" content="${escape(client)}" />` : '',
     'ad-head': ad ? AD_SCRIPT(escape(client)) : '',
     ad: ad
       ? `<aside class="ad" aria-label="広告"><span class="ad__label">広告</span>
         <ins class="adsbygoogle" style="display:block" data-ad-client="${escape(client)}" data-ad-slot="${escape(slots.article!)}" data-ad-format="auto" data-full-width-responsive="true"></ins>
-        <script>(window.adsbygoogle = window.adsbygoogle || []).push({})</script></aside>`
+        <script>
+          // 画面ごと回しているときは出さない（src/ui/AdSlot.tsx と同じ理由）。body が回っているかで見分ける
+          if (getComputedStyle(document.body).transform === 'none') (window.adsbygoogle = window.adsbygoogle || []).push({})
+          else document.currentScript.parentElement.remove()
+        </script></aside>`
       : '',
     header: `<header class="doc__bar">
       <a class="doc__brand" href="../">DORASILL</a>
