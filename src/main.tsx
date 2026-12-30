@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import { startFlagSync } from './collect/flagSync'
 import { FROM_APP_KEY } from './site/config'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { setupViewport } from './viewport'
 
 // iPhone は開いた時から横画面（縦持ちなら画面ごと回す）
@@ -30,6 +31,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

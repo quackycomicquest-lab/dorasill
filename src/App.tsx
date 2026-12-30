@@ -4,6 +4,7 @@ import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
 import { PAGES } from './site/config'
 import { latestUnfinishedGame, listEvaluations, listGames, type GameRecord } from './storage/db'
+import { keepRecords, shouldSuggestHomeScreen } from './storage/persist'
 import type { ReviewRequest } from './ui/AnalysisSection'
 import { GameScreen } from './ui/GameScreen'
 import { HistoryScreen, type HistoryTab } from './ui/HistoryScreen'
@@ -75,6 +76,7 @@ export default function App() {
     }
     handle.start()
     setScreen('game')
+    void keepRecords()
   }
 
   const resume = async (record: GameRecord) => {
@@ -82,6 +84,7 @@ export default function App() {
     const stored = await listEvaluations(record.id).catch(() => [])
     handle.resume(record, stored)
     setScreen('game')
+    void keepRecords()
   }
 
   const update = (patch: Partial<GameSettings>) => {
@@ -207,6 +210,12 @@ export default function App() {
           <button type="button" className="btn btn--ghost btn--large" onClick={() => setScreen('settings')}>
             ⚙ 設定
           </button>
+          {shouldSuggestHomeScreen() && (
+            <p className="title__keep">
+              打つ前に<a href={`${import.meta.env.BASE_URL}pages/guide.html#home-screen`}>ホーム画面に追加</a>
+              すると、記録が消えにくくなります。
+            </p>
+          )}
         </div>
       </div>
       {limitOpen && (

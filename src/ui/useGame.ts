@@ -105,6 +105,9 @@ export function useGame(prefs: GameSettings) {
   const [version, setVersion] = useState(0)
   const [evals, setEvals] = useState<EvalEntry[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
+  /** AI の行動中のエラー。時間待ちの後のエラーは ErrorBoundary に届かないので、描画のときに投げ直す */
+  const [fatal, setFatal] = useState<Error | null>(null)
+  if (fatal) throw fatal
   /** この対局の点数計算テストの結果 */
   const [quizLog, setQuizLog] = useState<QuizRecord[]>([])
   const bump = useCallback(() => setVersion((v) => v + 1), [])
@@ -173,13 +176,17 @@ export function useGame(prefs: GameSettings) {
     if (aiSeats.length === 0) return
     const timer = setTimeout(
       () => {
-        for (const s of aiSeats) {
-          if (!g.pendingSeats().includes(s)) continue
-          const a = botsRef.current[s](getPlayerView(g, s))
-          g.apply(a)
-          playActionSound(a, soundRef.current)
+        try {
+          for (const s of aiSeats) {
+            if (!g.pendingSeats().includes(s)) continue
+            const a = botsRef.current[s](getPlayerView(g, s))
+            g.apply(a)
+            playActionSound(a, soundRef.current)
+          }
+          bump()
+        } catch (err) {
+          setFatal(err instanceof Error ? err : new Error(String(err)))
         }
-        bump()
       },
       ph.type === 'turn' ? (AI_DELAYS[prefs.aiSpeed] ?? AI_DELAYS.normal).turn : (AI_DELAYS[prefs.aiSpeed] ?? AI_DELAYS.normal).response,
     )

@@ -407,6 +407,36 @@ button {
   color: var(--muted);
   line-height: 1.6;
 }
+/* iPhone のブラウザで開いたときの、ホーム画面への追加の案内 */
+.title__keep {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.title__keep a {
+  color: var(--text);
+}
+/* 画面が壊れたときの画面（src/ui/ErrorBoundary.tsx） */
+/* 横画面の iPhone でもボタンまで1画面に収める */
+.modal__card.crash {
+  gap: 8px;
+  padding: 16px 20px;
+}
+.crash h1 {
+  font-size: 1.1rem;
+}
+.crash p {
+  margin: 0;
+}
+.crash__detail {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
 /* 使い方・プライバシーポリシーなどの読み物へのリンク */
 .title__links {
   display: flex;
