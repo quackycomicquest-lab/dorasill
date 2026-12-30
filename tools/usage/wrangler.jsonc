@@ -1,0 +1,15 @@
+{
+  // 利用者数の受け口。公開のしかたは README.md
+  "name": "dorasill-usage",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // 通信の記録（IP アドレスなどを含みうる）を残さない
+  "observability": { "enabled": false },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "dorasill-usage", "database_id": "731f2248-ed86-4c51-834f-b87b5723b29c", "migrations_dir": "migrations" }
+  ],
+  // 同じ相手からは1分に20回まで
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
+}

@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import { scheduleFlagSync } from '../collect/flagSync'
 import { COLLECT_URL } from '../collect/config'
+import { USAGE_URL } from '../usage/config'
 import { PERSONALITIES, PERSONALITY_IDS } from '../engine/ai/profile'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED } from '../plan/limit'
 import { planVisible } from '../plan/seller'
@@ -108,6 +109,18 @@ export function SettingsScreen({
               onChange={(v) => onChange({ scoreQuiz: v === 'on' })}
             />
           </Field>
+          {USAGE_URL !== null && (
+            <Field label="利用状況を匿名で送る">
+              <Segmented
+                value={settings.sendUsage === false ? 'off' : 'on'}
+                options={[
+                  ['on', '送る'],
+                  ['off', '送らない'],
+                ]}
+                onChange={(v) => onChange({ sendUsage: v === 'on' })}
+              />
+            </Field>
+          )}
           {COLLECT_URL !== null && (
             <Field label="要検証を開発者に送る">
               <Segmented

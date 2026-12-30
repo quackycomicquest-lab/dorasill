@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "golden:shanten": "uv run --with mahjong==2.1.0 python3 -I tools/gen_shanten_golden.py src/engine/rules/__fixtures__/shanten-golden.json",
     "golden:score": "uv run --with mahjong==2.1.0 python3 -I tools/gen_score_golden.py src/engine/rules/__fixtures__/score-golden.json",
+    "usage": "tsx tools/usage/report.ts",
     "bench": "tsx bench/shanten.bench.ts",
     "league": "tsx bench/ai-league.ts",
     "eval-demo": "tsx bench/eval-demo.ts",

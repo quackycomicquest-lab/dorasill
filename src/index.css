@@ -3401,7 +3401,7 @@ html.phone-land .result-card--final .report h3 {
 }
 
 /* iPhone の横画面（html.phone-land。縦持ちでも画面ごと回して横画面にする）
-   タイトル・設定とも、スクロールせずに1画面に収める */
+   タイトルは、スクロールせずに1画面に収める。設定は項目が増えたので、入りきらない分をスクロールで見せる */
 html.phone-land .title,
 html.phone-land .settings {
   height: var(--app-h);
@@ -3409,6 +3409,10 @@ html.phone-land .settings {
   overflow: hidden;
   place-items: stretch;
   padding: 8px calc(var(--safe-r) + 12px) 8px calc(var(--safe-l) + 12px);
+}
+html.phone-land .settings {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* タイトル：左に名前と説明、右にボタン */
 html.phone-land .title__card {

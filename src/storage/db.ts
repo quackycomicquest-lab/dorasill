@@ -31,6 +31,8 @@ export interface StoredSettings {
   evalFolded?: boolean
   /** 要検証の印を開発者に自動で送る（src/collect/flagSync.ts。省略可。既定は「送る」） */
   sendFlags?: boolean
+  /** 利用状況を匿名で送る（src/usage/usage.ts。省略可。既定は「送る」） */
+  sendUsage?: boolean
 }
 
 /** 「要検証」の理由 */
