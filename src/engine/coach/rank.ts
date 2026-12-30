@@ -1,41 +1,59 @@
 /**
- * 段位。打牌などの判断に付いた評価点を足していき、合計で決まる（打つほど上がり、下がらない）。
+ * 段位。終局した対局ごとに「段位ポイント」が入り、その合計で決まる（打つほど上がり、下がらない）。
  *
  * 段位そのものは保存しない。対局の記録にある集計（判断の数と平均点）から毎回計算するので、
  * この機能ができる前に打った対局も数えられ、記録と段位が食い違うこともない。
  *
- * 必要な点は、東南戦1回が約140判断・1.1万点ほど、東風戦がその6割ほどになること
- * （2026-12-30 に AI 同士の対局で数えた判断数の中央値は 142 と 80）から決めた。
- * 最初の昇級は1〜2局、初段は東南戦で約7回、十段は約90回が目安。
+ * ポイントは「判断の数 × 平均点で決まる倍率」。平均が5点上がるごとに2倍になる。
+ * 何も考えずにツモ切りしても平均は84点ほど、かなり強い打ち手で93〜98点（2026-12-30 に AI の対局で実測）と、
+ * 平均点の差は小さい。点をそのまま足すと、段位が打った量だけで決まってしまうため、差を大きく広げている。
+ *
+ * 必要なポイントの目安（東南戦1回＝約140判断）
+ * - 9級は、早く終わった東風戦でも、1回打ち切ればほぼ上がる。初段は、平均95点の人で約14回（1日2回で1週間）、85点の人で約57回
+ * - 十段は、平均95点の人でも約2,100回。ほとんど出ない
  */
 const RANKS: readonly (readonly [name: string, points: number])[] = [
   ['10級', 0],
-  ['9級', 1_000],
-  ['8級', 3_000],
-  ['7級', 6_000],
-  ['6級', 10_000],
-  ['5級', 15_000],
-  ['4級', 22_000],
-  ['3級', 30_000],
-  ['2級', 40_000],
-  ['1級', 55_000],
-  ['初段', 75_000],
-  ['二段', 110_000],
-  ['三段', 160_000],
-  ['四段', 220_000],
-  ['五段', 300_000],
-  ['六段', 400_000],
-  ['七段', 520_000],
-  ['八段', 660_000],
-  ['九段', 820_000],
-  ['十段', 1_000_000],
+  ['9級', 20],
+  ['8級', 150],
+  ['7級', 400],
+  ['6級', 900],
+  ['5級', 1_800],
+  ['4級', 3_200],
+  ['3級', 5_500],
+  ['2級', 9_000],
+  ['1級', 13_500],
+  ['初段', 20_000],
+  ['二段', 35_000],
+  ['三段', 60_000],
+  ['四段', 100_000],
+  ['五段', 160_000],
+  ['六段', 260_000],
+  ['七段', 450_000],
+  ['八段', 800_000],
+  ['九段', 1_500_000],
+  ['十段', 3_000_000],
 ]
+
+/** 平均がこの点のとき、1判断で BASE_POINTS 入る */
+const BASE_AVERAGE = 95
+const BASE_POINTS = 10
+/** 平均がこれだけ上がるごとに2倍 */
+const DOUBLE_EVERY = 5
+/** 平均が低くても、1判断で最低これだけは入る（始めたばかりの人も少しずつ上がれるように） */
+const MIN_POINTS = 1
+
+/** 1対局で入る段位ポイント */
+export function gamePoints({ evaluated, averageScore }: { evaluated: number; averageScore: number | null }): number {
+  if (evaluated === 0 || averageScore === null) return 0
+  return Math.round(evaluated * Math.max(MIN_POINTS, BASE_POINTS * 2 ** ((averageScore - BASE_AVERAGE) / DOUBLE_EVERY)))
+}
 
 export interface Rank {
   /** 0（10級）から始まる順番。大きいほど上 */
   index: number
   name: string
-  /** これまでの評価点の合計 */
+  /** これまでの段位ポイントの合計 */
   points: number
   /** 次の段位。いちばん上なら null */
   next: { name: string; remaining: number } | null
@@ -58,9 +76,14 @@ export function rankOfPoints(total: number): Rank {
   }
 }
 
-/** 対局の集計から、評価点の合計を出す */
-export function pointsOfGames(games: readonly { summary: { evaluated: number; averageScore: number | null } }[]): number {
-  return games.reduce((n, g) => n + g.summary.evaluated * (g.summary.averageScore ?? 0), 0)
+/**
+ * これまでの対局の段位ポイントの合計。終局していない対局は数えない
+ * （途中の平均点で数えると、その後に平均が下がったとき、上がった段位が元に戻ってしまう）
+ */
+export function pointsOfGames(
+  games: readonly { finishedAt: string | null; summary: { evaluated: number; averageScore: number | null } }[],
+): number {
+  return games.reduce((n, g) => n + (g.finishedAt === null ? 0 : gamePoints(g.summary)), 0)
 }
 
 /** before から after で上がったか。上がっていれば呼び方（級の間は「昇級」、段に入れば「昇段」） */

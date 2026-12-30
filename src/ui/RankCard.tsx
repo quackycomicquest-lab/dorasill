@@ -15,10 +15,10 @@ export function RankCard({ rank }: { rank: Rank }) {
           <span className="rank-card__next">
             {rank.next ? (
               <>
-                {rank.next.name}まで あと<b>{rank.next.remaining.toLocaleString()}</b>点
+                {rank.next.name}まで あと<b>{rank.next.remaining.toLocaleString()}</b>pt
               </>
             ) : (
-              <>最高段位・合計{rank.points.toLocaleString()}点</>
+              <>最高段位・合計{rank.points.toLocaleString()}pt</>
             )}
           </span>
           <span className="rank-card__bar">

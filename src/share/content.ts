@@ -51,7 +51,7 @@ export function shareText(c: ShareContent): string {
     case 'rank':
       return [
         c.promoted ? `DORASILLで${c.rank.name}に${c.promoted}しました！` : `DORASILLで${c.rank.name}です。`,
-        `これまでの評価点は合計${c.rank.points.toLocaleString()}点。`,
+        `段位ポイントは${c.rank.next ? `${c.rank.points.toLocaleString()}pt、${c.rank.next.name}まであと${c.rank.next.remaining.toLocaleString()}pt` : `${c.rank.points.toLocaleString()}pt`}。`,
         TAG,
       ].join('\n')
   }

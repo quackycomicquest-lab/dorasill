@@ -115,7 +115,7 @@ export function useGame(prefs: GameSettings) {
   if (fatal) throw fatal
   /** この対局の点数計算テストの結果 */
   const [quizLog, setQuizLog] = useState<QuizRecord[]>([])
-  /** この対局より前の、評価点の合計（段位の計算に使う。どの対局のものかを添える）。記録を読めなければ null のまま */
+  /** この対局より前の、段位ポイントの合計（段位の計算に使う。どの対局のものかを添える）。記録を読めなければ null のまま */
   const [earlier, setEarlier] = useState<{ gameId: string; points: number } | null>(null)
   const loadEarlier = useCallback((gameId: string) => {
     listGames().then(
@@ -123,6 +123,8 @@ export function useGame(prefs: GameSettings) {
       () => setEarlier(null),
     )
   }, [])
+  /** 対局を保存した回数。タイトルの段位は、終局と最後の評価が保存されてから数え直す */
+  const [saves, setSaves] = useState(0)
   const bump = useCallback(() => setVersion((v) => v + 1), [])
   // 音の設定は対局中でも切り替えられる（AI の行動のタイマーを作り直さないよう ref で読む）
   const soundRef = useRef(prefs.sound ?? 'all')
@@ -236,7 +238,10 @@ export function useGame(prefs: GameSettings) {
     const timer = setTimeout(() => {
       const record = buildGameRecord(game, session, players, evals)
       saveGame(record).then(
-        () => setSaveError(null),
+        () => {
+          setSaveError(null)
+          setSaves((n) => n + 1)
+        },
         (err: Error) => setSaveError(`対局を保存できませんでした（${err.message}）`),
       )
     }, SAVE_DEBOUNCE_MS)
@@ -311,7 +316,7 @@ export function useGame(prefs: GameSettings) {
   const quizEnabled = prefs.scoreQuiz !== false
   const earlierPoints = earlier && earlier.gameId === session?.id ? earlier.points : null
   const length = session?.settings.length ?? prefs.length
-  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled, earlierPoints, length }
+  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled, earlierPoints, length, saves }
 }
 
 /** 保存用の対局レコードを作る */

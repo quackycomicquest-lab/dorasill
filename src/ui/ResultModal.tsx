@@ -15,7 +15,7 @@ import {
   type ScoreCell,
   type ScoreTable,
 } from '../engine/coach/scoreQuiz'
-import { promotion, type Rank } from '../engine/coach/rank'
+import { gamePoints, promotion, rankOfPoints, type Rank } from '../engine/coach/rank'
 import type { GameResult, RoundInfo, RoundResult, WinRecord } from '../engine/game/types'
 import type { TileKind } from '../engine/rules/tile'
 import type { QuizRecord } from '../storage/db'
@@ -36,27 +36,23 @@ interface RoundResultProps {
   doraIndicators: TileKind[]
   quizEnabled: boolean
   onQuizAnswered: (q: Omit<QuizRecord, 'id' | 'gameId' | 'at'>) => void
-  /** 今の段位と、この局が始まる前の段位（以前の記録を読めなければ null） */
-  rank: Rank | null
-  rankBefore: Rank | null
 }
 
-/** 段位の行：上がったときは「昇級！ 10級 → 9級」、そうでなければ今の段位と次まで（always のときだけ） */
-function RankLine({ rank, before, always }: { rank: Rank | null; before: Rank | null; always?: boolean }) {
-  if (!rank || !before) return null
+/** 段位の行：この対局で入ったポイントと、上がったときは「昇級！ 10級 → 9級」、そうでなければ今の段位と次まで */
+function RankLine({ rank, before }: { rank: Rank; before: Rank }) {
   const up = promotion(before, rank)
+  const gained = `＋${(rank.points - before.points).toLocaleString()}pt`
   if (up) {
     return (
       <p className="rank-line is-up" role="status">
-        <b>{up}！</b> {before.name} → <b>{rank.name}</b>
+        <b>{up}！</b> {before.name} → <b>{rank.name}</b>（{gained}）
       </p>
     )
   }
-  if (!always) return null
   return (
     <p className="rank-line">
-      段位 <b>{rank.name}</b>
-      {rank.next && `（${rank.next.name}まで あと${rank.next.remaining.toLocaleString()}点）`}
+      <b>{gained}</b>　段位 <b>{rank.name}</b>
+      {rank.next && `（${rank.next.name}まで あと${rank.next.remaining.toLocaleString()}pt）`}
     </p>
   )
 }
@@ -129,7 +125,6 @@ export function RoundResultModal(props: RoundResultProps) {
               )
             })}
           </div>
-          <RankLine rank={props.rank} before={props.rankBefore} />
           <div className="modal__buttons">
             <button type="button" className="btn btn--riichi btn--wide" autoFocus onClick={onNext}>
               {willEnd ? '最終結果へ' : '次の局へ'}
@@ -451,8 +446,7 @@ export function GameResultModal({
   evals,
   quizLog,
   length,
-  rank,
-  rankBefore,
+  earlierPoints,
   onRestart,
   onTitle,
 }: {
@@ -461,18 +455,21 @@ export function GameResultModal({
   evals: EvalEntry[]
   quizLog: QuizRecord[]
   length: 'tonpuu' | 'hanchan'
-  /** 今の段位と、この対局の前の段位（以前の記録を読めなければ null） */
-  rank: Rank | null
-  rankBefore: Rank | null
+  /** この対局より前の段位ポイントの合計（以前の記録を読めなければ null。段位を出さない） */
+  earlierPoints: number | null
   onRestart: () => void
   onTitle: () => void
 }) {
   const [share, setShare] = useState<ShareContent | null>(null)
-  const promoted = rank && rankBefore ? promotion(rankBefore, rank) : null
   const order = [...players].sort((a, b) => result.ranks[a.seat] - result.ranks[b.seat])
   // 対局の振り返り（判断評価のまとめ）
   const scored = evals.filter((e) => e.evaluation?.score != null)
   const avg = scored.length ? scored.reduce((n, e) => n + e.evaluation!.score!, 0) / scored.length : null
+  // 段位。平均点で決まるので、最後の打牌まで評価がそろってから出す
+  const pending = evals.some((e) => !e.evaluation && !e.error)
+  const rankBefore = earlierPoints === null || pending ? null : rankOfPoints(earlierPoints)
+  const rank = rankBefore && rankOfPoints(rankBefore.points + gamePoints({ evaluated: scored.length, averageScore: avg }))
+  const promoted = rank && rankBefore ? promotion(rankBefore, rank) : null
   const totalLoss = scored.reduce((n, e) => n + (e.evaluation!.loss ?? 0), 0)
   const worst = [...scored].sort((a, b) => a.evaluation!.score! - b.evaluation!.score!).slice(0, 3)
   const quizCorrect = quizLog.filter((q) => q.correct).length
@@ -547,7 +544,8 @@ export function GameResultModal({
               )}
             </div>
           )}
-          <RankLine rank={rank} before={rankBefore} always />
+          {rank && rankBefore && <RankLine rank={rank} before={rankBefore} />}
+          {pending && earlierPoints !== null && <p className="rank-line">段位ポイントを計算しています…</p>}
           <div className="modal__buttons">
             <button type="button" className="btn btn--plain" onClick={onTitle}>
               タイトルへ

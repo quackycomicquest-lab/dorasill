@@ -8,7 +8,6 @@
  */
 import { useState } from 'react'
 import { STANCE_LABELS, STANCE_SHORT } from '../engine/coach/haipai'
-import { rankOfPoints } from '../engine/coach/rank'
 import { Board } from './Board'
 import { Controls } from './Controls'
 import { Tile } from './Tile'
@@ -55,12 +54,6 @@ export function GameScreen({
   const phoneLand = document.documentElement.classList.contains('phone-land')
   // この局の配牌の方針（最初の打牌の評価が届いたら出る）
   const haipai = evals.find((e) => e.roundIndex === view.roundIndex && e.haipai)?.haipai ?? null
-  // 段位：この対局の前・この局の前・今（以前の記録を読めなければ出さない）
-  const rankBefore = (isBefore: (e: (typeof evals)[number]) => boolean) =>
-    earlierPoints === null
-      ? null
-      : rankOfPoints(evals.reduce((n, e) => n + (isBefore(e) ? (e.evaluation?.score ?? 0) : 0), earlierPoints))
-  const rankNow = rankBefore(() => true)
   // 自分が判断する場面ごとに操作部品を作り直す（AIの行動では作り直さない）
   const uiKey =
     ph.type === 'turn' && ph.seat === 0
@@ -159,8 +152,6 @@ export function GameScreen({
           doraIndicators={view.doraIndicators}
           quizEnabled={quizEnabled}
           onQuizAnswered={recordQuiz}
-          rank={rankNow}
-          rankBefore={rankBefore((e) => e.roundIndex < view.roundIndex)}
         />
       )}
       {ph.type === 'gameEnd' && (
@@ -170,8 +161,7 @@ export function GameScreen({
           evals={evals}
           quizLog={quizLog}
           length={length}
-          rank={rankNow}
-          rankBefore={rankBefore(() => false)}
+          earlierPoints={earlierPoints}
           onRestart={onRestart}
           onTitle={onQuit}
         />

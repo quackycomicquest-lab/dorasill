@@ -62,15 +62,15 @@ export default function App() {
     listGames().then(
       (games) => {
         setRemaining(remainingToday(games, new Date(), unlimited))
-        const points = pointsOfGames(games)
-        setRank(points > 0 ? rankOfPoints(points) : null)
+        // 1回でも打ち始めた人には、まだ終局していなくても10級から見せる
+        setRank(games.length > 0 ? rankOfPoints(pointsOfGames(games)) : null)
       },
       () => {
         setRemaining(unlimited ? null : undefined)
         setRank(null)
       },
     )
-  }, [screen, unlimited])
+  }, [screen, unlimited, handle.saves])
 
   /** 新しい対局を始める。無料版で今日の回数を使い切っていたら、タイトルで案内を出す */
   const startNew = async () => {
