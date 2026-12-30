@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAiBot } from '../engine/ai/player'
 import { DEFAULT_OPPONENT_IDS, makeOpponents, randomOpponents, type AiProfile, type PersonalityId } from '../engine/ai/profile'
 import { haipaiOf, type HaipaiScore } from '../engine/coach/haipai'
+import { pointsOfGames } from '../engine/coach/rank'
 import type { Evaluation } from '../engine/evaluator/types'
 import { MahjongGame } from '../engine/game/game'
 import type { Action, Seat } from '../engine/game/types'
@@ -18,6 +19,7 @@ import { autoDiscardAction, getPlayerView, type PlayerView } from '../engine/gam
 import { createRng } from '../engine/game/wall'
 import { SEAT_NAMES } from './labels'
 import {
+  listGames,
   saveEvaluation,
   saveGame,
   saveQuizResult,
@@ -48,6 +50,9 @@ export interface EvalEntry {
   label: string
   evaluation: Evaluation | null
   error: string | null
+  /** 判断した場面と、選んだ行動（シェア用の画像に使う） */
+  view: PlayerView
+  action: Action
   /** この判断が局の最初の自分の番なら、その配牌の方針（押し引きの4分類。評価が届いてから計算する。保存はしない） */
   haipai?: HaipaiScore | null
 }
@@ -110,6 +115,14 @@ export function useGame(prefs: GameSettings) {
   if (fatal) throw fatal
   /** この対局の点数計算テストの結果 */
   const [quizLog, setQuizLog] = useState<QuizRecord[]>([])
+  /** この対局より前の、評価点の合計（段位の計算に使う。どの対局のものかを添える）。記録を読めなければ null のまま */
+  const [earlier, setEarlier] = useState<{ gameId: string; points: number } | null>(null)
+  const loadEarlier = useCallback((gameId: string) => {
+    listGames().then(
+      (games) => setEarlier({ gameId, points: pointsOfGames(games.filter((g) => g.id !== gameId)) }),
+      () => setEarlier(null),
+    )
+  }, [])
   const bump = useCallback(() => setVersion((v) => v + 1), [])
   // 音の設定は対局中でも切り替えられる（AI の行動のタイマーを作り直さないよう ref で読む）
   const soundRef = useRef(prefs.sound ?? 'all')
@@ -133,12 +146,14 @@ export function useGame(prefs: GameSettings) {
     const opponents = randomOpponents()
     unlockAudio()
     setupBots(seed, makePlayers(settings.strength, opponents))
-    setSession({ id: newId(), startedAt: new Date().toISOString(), settings, opponents })
+    const id = newId()
+    setSession({ id, startedAt: new Date().toISOString(), settings, opponents })
+    loadEarlier(id)
     setGame(new MahjongGame({ seed, config: { length: settings.length } }))
     setEvals([])
     setQuizLog([])
     bump()
-  }, [prefs, bump])
+  }, [prefs, bump, loadEarlier])
 
   /** 保存した対局を、seed と行動列から再現して続きから打つ */
   const resume = useCallback(
@@ -148,6 +163,7 @@ export function useGame(prefs: GameSettings) {
       const opponents = record.opponents ?? DEFAULT_OPPONENT_IDS
       setupBots(record.seed + record.actions.length, makePlayers(record.settings.strength, opponents))
       setSession({ id: record.id, startedAt: record.startedAt, settings: record.settings, opponents })
+      loadEarlier(record.id)
       setGame(g)
       setQuizLog([])
       setEvals(
@@ -158,12 +174,14 @@ export function useGame(prefs: GameSettings) {
           label: s.label,
           evaluation: s.evaluation,
           error: null,
+          view: s.snapshot,
+          action: s.action,
           haipai: haipaiOf(s.snapshot, s.evaluation),
         })),
       )
       bump()
     },
-    [bump],
+    [bump, loadEarlier],
   )
 
   // AI の行動を自動で進める
@@ -239,6 +257,8 @@ export function useGame(prefs: GameSettings) {
           label: actionLabel(view, action),
           evaluation: null,
           error: null,
+          view,
+          action,
         }
         setEvals((prev) => [...prev, entry])
         const mode = prefs.evalMode === 'auto' ? defaultEvaluationMode() : prefs.evalMode
@@ -289,7 +309,9 @@ export function useGame(prefs: GameSettings) {
 
   const view = game ? getPlayerView(game, HUMAN) : null
   const quizEnabled = prefs.scoreQuiz !== false
-  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled }
+  const earlierPoints = earlier && earlier.gameId === session?.id ? earlier.points : null
+  const length = session?.settings.length ?? prefs.length
+  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled, earlierPoints, length }
 }
 
 /** 保存用の対局レコードを作る */

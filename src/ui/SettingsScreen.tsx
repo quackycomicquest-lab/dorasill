@@ -175,7 +175,7 @@ function ClearRecords() {
           <div className="modal__card modal__card--small limit">
             <p className="modal__message">この端末の記録をすべて消しますか？</p>
             <p>
-              対局履歴{count !== null && `（${count}件）`}・途中の対局・弱点分析・復習問題・点数計算テストの成績が消えます。
+              対局履歴{count !== null && `（${count}件）`}・途中の対局・弱点分析・復習問題・点数計算テストの成績が消え、段位も10級に戻ります。
               <b>元には戻せません。</b>
             </p>
             <p className="muted">相手の強さや音などの設定は残ります。消したあとは、タイトルに戻ります。</p>

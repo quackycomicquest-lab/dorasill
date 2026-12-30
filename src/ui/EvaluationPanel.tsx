@@ -7,7 +7,11 @@
 import { useState } from 'react'
 import { STANCE_HINTS, STANCE_LABELS, type HaipaiScore } from '../engine/coach/haipai'
 import type { CandidateEvaluation, Evaluation } from '../engine/evaluator/types'
+import type { Action } from '../engine/game/types'
+import type { PlayerView } from '../engine/game/view'
 import { kindName, rankOf, suitOf, type TileKind } from '../engine/rules/tile'
+import { CHALLENGE_MAX_SCORE, type ShareContent } from '../share/content'
+import { ShareDialog } from './ShareDialog'
 import { DECISION_NAMES, labelChunks, pct, scoreGrade } from './labels'
 import type { EvalEntry } from './useGame'
 
@@ -41,7 +45,7 @@ export function EvaluationPanel({ evals, collapsed, onToggle }: Props) {
         {entry && !ev && !entry.error && <p className="eval__pending">「{entry.label}」を評価しています…</p>}
         {entry?.error && <p className="eval__error">評価できませんでした：{entry.error}</p>}
         {entry?.haipai && <HaipaiLine score={entry.haipai} />}
-        {ev && <EvaluationDetail ev={ev} label={entry.label} />}
+        {ev && <EvaluationDetail ev={ev} label={entry.label} view={entry.view} action={entry.action} />}
 
         {evals.length > 1 && (
           <div className="eval__history" aria-label="これまでの判断">
@@ -81,7 +85,18 @@ function Summary({ entry }: { entry: EvalEntry | undefined }) {
   )
 }
 
-export function EvaluationDetail({ ev, label }: { ev: Evaluation; label: string }) {
+export function EvaluationDetail({
+  ev,
+  label,
+  view,
+  action,
+}: {
+  ev: Evaluation
+  label: string
+  /** 判断した場面と、選んだ行動（シェア用の画像に使う） */
+  view: PlayerView
+  action: Action
+}) {
   if (ev.status === 'unavailable' || ev.score == null) {
     return <p className="eval__empty">評価不能：{ev.statusReason}</p>
   }
@@ -107,9 +122,26 @@ export function EvaluationDetail({ ev, label }: { ev: Evaluation; label: string 
           </div>
         </div>
       </div>
+      {ev.score <= CHALLENGE_MAX_SCORE && (
+        <ChallengeButton content={{ kind: 'challenge', view, action, label, decision: ev.decision ?? 'discard', score: ev.score }} />
+      )}
       {ev.analysis.riichi && <RiichiLine r={ev.analysis.riichi} />}
       <Details chosen={chosen} best={best} candidates={ev.candidates} loss={ev.loss ?? 0} />
     </div>
+  )
+}
+
+/** 点の低かった場面を「あなたなら何を切る？」と出題するボタン */
+function ChallengeButton({ content }: { content: ShareContent }) {
+  // 開いたときの内容を持っておく（開いている間に描き直されても、画像を作り直さない）
+  const [open, setOpen] = useState<ShareContent | null>(null)
+  return (
+    <>
+      <button type="button" className="btn btn--plain challenge-button" onClick={() => setOpen(content)}>
+        この場面を出題する（Xでシェア）
+      </button>
+      {open && <ShareDialog content={open} onClose={() => setOpen(null)} />}
+    </>
   )
 }
 

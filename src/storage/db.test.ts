@@ -112,7 +112,7 @@ describe('打牌評価の保存（仕様 §3-4）', () => {
           evaluation,
           createdAt: new Date().toISOString(),
         })
-        entries.push({ decisionId: view.decisionId, roundIndex: 0, roundLabel: '東1局 0本場', label: '', evaluation, error: null })
+        entries.push({ decisionId: view.decisionId, roundIndex: 0, roundLabel: '東1局 0本場', label: '', evaluation, error: null, view, action })
         saved++
       }
       game.apply(action)

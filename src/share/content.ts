@@ -1,0 +1,63 @@
+/**
+ * シェアする内容と、X の投稿文
+ */
+import type { Rank } from '../engine/coach/rank'
+import type { Action } from '../engine/game/types'
+import type { PlayerView } from '../engine/game/view'
+import type { DecisionType } from '../engine/evaluator/types'
+import { SITE_URL } from '../site/config'
+
+/** この点以下の判断は「DORASILLチャレンジ」として出題できる */
+export const CHALLENGE_MAX_SCORE = 70
+
+export type ShareContent =
+  | {
+      kind: 'result'
+      length: 'tonpuu' | 'hanchan'
+      /** 1〜4 */
+      place: number
+      points: number
+      decisions: number
+      average: number
+      /** 90点以上の判断の数 */
+      great: number
+      /** 段位の名前（記録を読めなかったときは null） */
+      rank: string | null
+    }
+  | { kind: 'challenge'; view: PlayerView; action: Action; label: string; decision: DecisionType; score: number }
+  | { kind: 'rank'; rank: Rank; promoted: '昇級' | '昇段' | null }
+
+const TAG = '#DORASILL'
+
+export const lengthName = (l: 'tonpuu' | 'hanchan') => (l === 'tonpuu' ? '東風戦' : '東南戦')
+
+/** 自分の選択の言い方（打牌は「5筒切り」、それ以外は「スキップ（3索）」など名前のまま） */
+export const choiceName = (c: { decision: DecisionType; label: string }) =>
+  c.decision !== 'discard' ? c.label : c.label.includes('（立直）') ? c.label.replace('（立直）', '切り立直') : `${c.label}切り`
+
+export const challengeQuestion = (d: DecisionType) => (d === 'discard' ? 'あなたなら何を切る？' : 'あなたならどうする？')
+
+/** 投稿文（アドレスは付けない。X の投稿画面には別に渡す） */
+export function shareText(c: ShareContent): string {
+  switch (c.kind) {
+    case 'result':
+      return [
+        `${lengthName(c.length)}を打って、${c.decisions}回の判断の平均は${c.average.toFixed(1)}点でした！`,
+        `結果は${c.place}位${c.rank ? `、段位は${c.rank}` : ''}。`,
+        TAG,
+      ].join('\n')
+    case 'challenge':
+      return [`DORASILLチャレンジ！`, `私は「${choiceName(c)}」で${c.score}点。${challengeQuestion(c.decision)}`, `${TAG} #DORASILLチャレンジ`].join('\n')
+    case 'rank':
+      return [
+        c.promoted ? `DORASILLで${c.rank.name}に${c.promoted}しました！` : `DORASILLで${c.rank.name}です。`,
+        `これまでの評価点は合計${c.rank.points.toLocaleString()}点。`,
+        TAG,
+      ].join('\n')
+  }
+}
+
+/** X の投稿画面を、文とアドレスを入れた状態で開くアドレス */
+export function postUrl(c: ShareContent): string {
+  return `https://x.com/intent/tweet?${new URLSearchParams({ text: `${shareText(c)}\n`, url: SITE_URL })}`
+}

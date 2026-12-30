@@ -190,7 +190,7 @@ export function ReviewScreen({ request, onExit }: { request: ReviewRequest; onEx
                   before={{ label: decision.record.label, score: decision.score }}
                   after={{ label: answer.label, score: answer.evaluation.score ?? 0 }}
                 />
-                <EvaluationDetail ev={answer.evaluation} label={answer.label} />
+                <EvaluationDetail ev={answer.evaluation} label={answer.label} view={view} action={answer.action} />
               </>
             )}
           </div>

@@ -183,7 +183,7 @@ export function ReplayScreen({ game, onBack }: { game: GameRecord; onBack: () =>
           </div>
           <div className="eval__body">
             {record ? (
-              <EvaluationDetail ev={record.evaluation} label={record.label} />
+              <EvaluationDetail ev={record.evaluation} label={record.label} view={record.snapshot} action={record.action} />
             ) : f.result ? (
               <RoundResultLines frame={f} players={players} />
             ) : f.action === null ? (

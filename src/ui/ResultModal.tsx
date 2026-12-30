@@ -15,10 +15,13 @@ import {
   type ScoreCell,
   type ScoreTable,
 } from '../engine/coach/scoreQuiz'
+import { promotion, type Rank } from '../engine/coach/rank'
 import type { GameResult, RoundInfo, RoundResult, WinRecord } from '../engine/game/types'
 import type { TileKind } from '../engine/rules/tile'
 import type { QuizRecord } from '../storage/db'
+import type { ShareContent } from '../share/content'
 import { Melds } from './Board'
+import { ShareDialog } from './ShareDialog'
 import { Tile } from './Tile'
 import { DRAW_REASONS, LIMIT_NAMES, seatWind, signed, WIND_NAMES } from './labels'
 import type { EvalEntry, PlayerInfo } from './useGame'
@@ -33,6 +36,29 @@ interface RoundResultProps {
   doraIndicators: TileKind[]
   quizEnabled: boolean
   onQuizAnswered: (q: Omit<QuizRecord, 'id' | 'gameId' | 'at'>) => void
+  /** 今の段位と、この局が始まる前の段位（以前の記録を読めなければ null） */
+  rank: Rank | null
+  rankBefore: Rank | null
+}
+
+/** 段位の行：上がったときは「昇級！ 10級 → 9級」、そうでなければ今の段位と次まで（always のときだけ） */
+function RankLine({ rank, before, always }: { rank: Rank | null; before: Rank | null; always?: boolean }) {
+  if (!rank || !before) return null
+  const up = promotion(before, rank)
+  if (up) {
+    return (
+      <p className="rank-line is-up" role="status">
+        <b>{up}！</b> {before.name} → <b>{rank.name}</b>
+      </p>
+    )
+  }
+  if (!always) return null
+  return (
+    <p className="rank-line">
+      段位 <b>{rank.name}</b>
+      {rank.next && `（${rank.next.name}まで あと${rank.next.remaining.toLocaleString()}点）`}
+    </p>
+  )
 }
 
 export function RoundResultModal(props: RoundResultProps) {
@@ -103,6 +129,7 @@ export function RoundResultModal(props: RoundResultProps) {
               )
             })}
           </div>
+          <RankLine rank={props.rank} before={props.rankBefore} />
           <div className="modal__buttons">
             <button type="button" className="btn btn--riichi btn--wide" autoFocus onClick={onNext}>
               {willEnd ? '最終結果へ' : '次の局へ'}
@@ -423,6 +450,9 @@ export function GameResultModal({
   players,
   evals,
   quizLog,
+  length,
+  rank,
+  rankBefore,
   onRestart,
   onTitle,
 }: {
@@ -430,9 +460,15 @@ export function GameResultModal({
   players: PlayerInfo[]
   evals: EvalEntry[]
   quizLog: QuizRecord[]
+  length: 'tonpuu' | 'hanchan'
+  /** 今の段位と、この対局の前の段位（以前の記録を読めなければ null） */
+  rank: Rank | null
+  rankBefore: Rank | null
   onRestart: () => void
   onTitle: () => void
 }) {
+  const [share, setShare] = useState<ShareContent | null>(null)
+  const promoted = rank && rankBefore ? promotion(rankBefore, rank) : null
   const order = [...players].sort((a, b) => result.ranks[a.seat] - result.ranks[b.seat])
   // 対局の振り返り（判断評価のまとめ）
   const scored = evals.filter((e) => e.evaluation?.score != null)
@@ -455,6 +491,33 @@ export function GameResultModal({
               </li>
             ))}
           </ol>
+          <div className="modal__buttons result-share">
+            {rank && promoted && (
+              <button type="button" className="btn btn--plain" onClick={() => setShare({ kind: 'rank', rank, promoted })}>
+                {promoted}をシェア
+              </button>
+            )}
+            {avg !== null && (
+              <button
+                type="button"
+                className="btn btn--plain"
+                onClick={() =>
+                  setShare({
+                    kind: 'result',
+                    length,
+                    place: result.ranks[0] + 1,
+                    points: result.finalPoints[0],
+                    decisions: scored.length,
+                    average: avg,
+                    great: scored.filter((e) => e.evaluation!.score! >= 90).length,
+                    rank: rank?.name ?? null,
+                  })
+                }
+              >
+                結果をシェア
+              </button>
+            )}
+          </div>
         </div>
         <div className="result-card__side">
           {(avg !== null || quizLog.length > 0) && (
@@ -484,6 +547,7 @@ export function GameResultModal({
               )}
             </div>
           )}
+          <RankLine rank={rank} before={rankBefore} always />
           <div className="modal__buttons">
             <button type="button" className="btn btn--plain" onClick={onTitle}>
               タイトルへ
@@ -494,6 +558,7 @@ export function GameResultModal({
           </div>
         </div>
       </div>
+      {share && <ShareDialog content={share} onClose={() => setShare(null)} />}
     </div>
   )
 }

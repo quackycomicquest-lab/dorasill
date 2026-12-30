@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pointsOfGames, rankOfPoints, type Rank } from './engine/coach/rank'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/limit'
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
@@ -10,6 +11,7 @@ import { GameScreen } from './ui/GameScreen'
 import { HistoryScreen, type HistoryTab } from './ui/HistoryScreen'
 import { LegalScreen } from './ui/LegalScreen'
 import { PurchaseNote } from './ui/PurchaseNote'
+import { RankCard } from './ui/RankCard'
 import { ReviewScreen } from './ui/ReviewScreen'
 import { SettingsScreen } from './ui/SettingsScreen'
 import { unlockAudio } from './ui/sound'
@@ -41,6 +43,8 @@ export default function App() {
   const { plan, unlimited, register, remove } = usePlan()
   // 今日あと何回始められるか（無制限版なら null、数え終わるまで undefined）
   const [remaining, setRemaining] = useState<number | null | undefined>(undefined)
+  // 段位（まだ1つも評価がない・記録を読めないときは null）
+  const [rank, setRank] = useState<Rank | null>(null)
   const [limitOpen, setLimitOpen] = useState(false)
 
   // タイトルに戻るたびに「続きから」の対象を探す
@@ -52,12 +56,19 @@ export default function App() {
     )
   }, [screen])
 
-  // タイトルに戻るたび・無制限版の状態が変わるたびに、今日の残り回数を数え直す
+  // タイトルに戻るたび・無制限版の状態が変わるたびに、段位と今日の残り回数を数え直す
   useEffect(() => {
     if (screen !== 'title') return
     listGames().then(
-      (games) => setRemaining(remainingToday(games, new Date(), unlimited)),
-      () => setRemaining(unlimited ? null : undefined),
+      (games) => {
+        setRemaining(remainingToday(games, new Date(), unlimited))
+        const points = pointsOfGames(games)
+        setRank(points > 0 ? rankOfPoints(points) : null)
+      },
+      () => {
+        setRemaining(unlimited ? null : undefined)
+        setRank(null)
+      },
     )
   }, [screen, unlimited])
 
@@ -169,7 +180,12 @@ export default function App() {
             DORASILL{' '}<span className="title__kind">打牌解析エンジン</span>
           </h1>
           <p className="title__tagline">Think. Play. Improve.</p>
-          <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
+          {/* 打ったことのある人には、説明の代わりに段位を出す */}
+          {rank ? (
+            <RankCard rank={rank} />
+          ) : (
+            <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
+          )}
           <nav className="title__links" aria-label="このアプリについて">
             {PAGES.map((p) => (
               <a key={p.file} href={`${import.meta.env.BASE_URL}pages/${p.file}`}>

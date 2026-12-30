@@ -407,6 +407,139 @@ button {
   color: var(--muted);
   line-height: 1.6;
 }
+/* タイトルの段位（src/ui/RankCard.tsx）。押すとシェアできる */
+.rank-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.rank-card__name {
+  font-size: 1.3rem;
+  white-space: nowrap;
+}
+.rank-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rank-card__next {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.rank-card__next b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.rank-card__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.rank-card__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.rank-card__share {
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* 局・対局の結果に出す段位 */
+.rank-line {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.rank-line.is-up {
+  padding: 4px 10px;
+  border-left: 4px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 1rem;
+}
+/* 対局の結果：順位の下に置く */
+.result-share {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+.result-share .btn {
+  font-size: 0.85rem;
+}
+.challenge-button {
+  width: 100%;
+  font-size: 0.8rem;
+}
+/* シェア（src/ui/ShareDialog.tsx） */
+.modal--share {
+  z-index: 60;
+}
+.share__image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.share__image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.share__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.share__text {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.share__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+.share__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share__buttons a.btn {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+}
+/* 横画面の iPhone では、左に画像、右に文とボタンを並べる */
+html.phone-land .modal__card.share {
+  width: min(760px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+}
 /* iPhone のブラウザで開いたときの、ホーム画面への追加の案内 */
 .title__keep {
   margin: 0;
