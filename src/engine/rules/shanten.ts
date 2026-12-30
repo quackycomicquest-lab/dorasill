@@ -156,6 +156,76 @@ export function regularShantenUnadjusted(counts: readonly number[], meldCount = 
   return best
 }
 
+/** 2つの分解結果を合成する（面子の数・雀頭の有無ごとの最大搭子数） */
+function mergeTables(a: SuitTable, b: SuitTable, out: SuitTable): SuitTable {
+  out.fill(NONE)
+  for (let ia = 0; ia < 10; ia++) {
+    const ta = a[ia]
+    if (ta === NONE) continue
+    const pa = ia >= 5 ? 1 : 0
+    const ma = ia - pa * 5
+    for (let ib = 0; ib < (pa ? 5 : 10); ib++) {
+      const tb = b[ib]
+      if (tb === NONE) continue
+      const m = ma + (ib % 5)
+      if (m > MAX_M) continue
+      const idx = (pa || ib >= 5 ? 5 : 0) + m
+      if (ta + tb > out[idx]) out[idx] = ta + tb
+    }
+  }
+  return out
+}
+
+const mergeBufs = Array.from({ length: 6 }, () => new Int8Array(10))
+
+/**
+ * candidates の牌のうち、1枚足すと一般形のシャンテン数（形式聴牌の補正前）が shanten より小さくなるものを返す。
+ * 1枚足しても変わるのは1色だけなので、残り3色の合成を使い回す（regularShantenUnadjusted を牌ごとに呼ぶのと同じ結果で、数倍速い）
+ */
+export function regularAdvancingKinds(
+  counts: number[],
+  meldCount: number,
+  shanten: number,
+  candidates: (kind: number) => boolean,
+): number[] {
+  const need = 4 - meldCount
+  const t = [0, 1, 2, 3].map((s) => suitTable(counts, s * 9, s === 3))
+  const [b0, b1, b2, b3, b4, b5] = mergeBufs
+  const p01 = mergeTables(t[0], t[1], b0)
+  const p23 = mergeTables(t[2], t[3], b1)
+  const others = [mergeTables(t[1], p23, b2), mergeTables(t[0], p23, b3), mergeTables(p01, t[3], b4), mergeTables(p01, t[2], b5)]
+  const out: number[] = []
+  for (let k = 0; k < KIND_COUNT; k++) {
+    if (counts[k] >= 4 || !candidates(k)) continue
+    const suit = Math.min(3, Math.floor(k / 9))
+    counts[k]++
+    const own = suitTable(counts, suit * 9, suit === 3)
+    counts[k]--
+    if (reaches(own, others[suit], need, shanten)) out.push(k)
+  }
+  return out
+}
+
+/** 2つの分解結果を合わせたシャンテン数が limit より小さいか */
+function reaches(a: SuitTable, b: SuitTable, need: number, limit: number): boolean {
+  if (need * 2 < limit) return true
+  for (let ia = 0; ia < 10; ia++) {
+    const ta = a[ia]
+    if (ta === NONE) continue
+    const pa = ia >= 5 ? 1 : 0
+    const ma = ia - pa * 5
+    for (let ib = 0; ib < (pa ? 5 : 10); ib++) {
+      const tb = b[ib]
+      if (tb === NONE) continue
+      const m = ma + (ib % 5)
+      if (m > need) continue
+      const p = pa || ib >= 5 ? 1 : 0
+      if (need * 2 - m * 2 - Math.min(ta + tb, need - m) - p < limit) return true
+    }
+  }
+  return false
+}
+
 /** 一般形（4面子1雀頭）のシャンテン数 */
 export function regularShanten(counts: readonly number[], meldCount = 0): number {
   const best = regularShantenUnadjusted(counts, meldCount)

@@ -3,7 +3,7 @@
  * ランダム手牌を大量に使い、副露ありも含めて完全一致を確認する。
  */
 import { describe, expect, it } from 'vitest'
-import { regularShantenUnadjusted } from './shanten'
+import { regularAdvancingKinds, regularShantenUnadjusted } from './shanten'
 import { referenceRegularShanten } from './shanten.reference'
 import { countsToNotation } from './tile'
 
@@ -51,5 +51,34 @@ describe('高速版と参照実装の一致', () => {
       if (fast !== ref) mismatches.push(`${countsToNotation(counts)} 副露${melds}: 高速${fast} 参照${ref}`)
     }
     expect(mismatches.slice(0, 10)).toEqual([])
+  })
+})
+
+describe('regularAdvancingKinds', () => {
+  it('牌を1種類ずつ足して数え直すのと、同じ有効牌を返す', () => {
+    const rand = rng(5)
+    for (let i = 0; i < 1500; i++) {
+      const melds = Math.floor(rand() * 5)
+      const c = new Array<number>(34).fill(0)
+      // 半分は萬子と筒子の一部だけから取り、面子・搭子の多い手も混ぜる
+      const kinds = rand() < 0.5 ? 34 : 14
+      for (let left = 13 - melds * 3; left > 0; ) {
+        const k = Math.floor(rand() * kinds)
+        if (c[k] >= 4) continue
+        c[k]++
+        left--
+      }
+      const s = regularShantenUnadjusted(c, melds)
+      for (const limit of [s, s + 1]) {
+        const slow: number[] = []
+        for (let k = 0; k < 34; k++) {
+          if (c[k] >= 4) continue
+          c[k]++
+          if (regularShantenUnadjusted(c, melds) < limit) slow.push(k)
+          c[k]--
+        }
+        expect(regularAdvancingKinds(c, melds, limit, () => true)).toEqual(slow)
+      }
+    }
   })
 })

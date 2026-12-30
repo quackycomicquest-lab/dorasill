@@ -18,6 +18,10 @@
     "eval-timing": "tsx bench/eval-timing.ts",
     "calibrate": "for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate.ts ${GAMES:-1250} $((100000 + i * 100000)) calibration-raw/raw-$i.json & done; wait && tsx bench/calibrate-merge.ts calibration-raw/raw-*.json",
     "calibrate:ron": "for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate-ron.ts run ${GAMES:-1000} $((2000000 + i * 10000)) calibration-raw/ron/raw-$i.json & done; wait && tsx bench/calibrate-ron.ts merge calibration-raw/ron/raw-*.json",
+    "calibrate:discard": "for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate-discard.ts run ${GAMES:-500} $((6000000 + i * 1000)) calibration-raw/discard/raw-$i.json & done; wait && tsx bench/calibrate-discard.ts merge calibration-raw/discard/raw-*.json",
+    "calibrate:state": "mkdir -p calibration-raw/state; for i in 0 1 2 3 4 5 6 7; do tsx bench/calibrate-state.ts run ${GAMES:-1000} $((8000000 + i * 10000)) calibration-raw/state/raw-$i.json & done; wait && tsx bench/calibrate-state.ts merge calibration-raw/state/raw-*.json",
+    "theory-check": "out=local-data/theory-check/${OUT:-now}; mkdir -p $out; for i in 0 1 2 3 4 5 6 7; do tsx bench/theory-check.ts run ${ROUNDS:-1000} $((${SEED:-9000000} + i * 10000)) $out/raw-$i.json & done; wait && tsx bench/theory-check.ts report $out/raw-*.json",
+    "loss-check": "out=local-data/loss-check/${OUT:-now}; mkdir -p $out; for i in 0 1 2 3 4 5 6 7; do tsx bench/loss-check.ts run ${POSITIONS:-3000} $((${SEED:-30000000} + i * 100000)) $out/raw-$i.json & done; wait && tsx bench/loss-check.ts report $out/raw-*.json",
     "validate": "tsx bench/validate-evaluator.ts"
   },
   "dependencies": {

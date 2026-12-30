@@ -75,6 +75,40 @@ export interface CalibrationData {
    * 誰を相手にした評価にするかを決めてから使う。docs/calibration.md）
    */
   ronByWait?: Record<RonState, Record<string, { p: number; n: number }>> & { games?: number; generatedAt?: string }
+  /**
+   * 他家が切る牌の種類の偏り（見えていない牌を一様に並べた場合との比。bench/calibrate-discard.ts）。
+   * byClass[牌の種類][山の残り÷20]、n は実際に切られた回数。種類は '19'（1・9）・'28'・'37'（3〜7）・'honor'（字牌）。
+   * 序盤は字牌や 1・9 がよく切られ、3〜7 はほとんど切られない
+   */
+  discardFreq?: { byClass: Record<DiscardClass, number[]>; n: Record<DiscardClass, number[]>; games?: number; generatedAt?: string }
+  /**
+   * 自分の手の状態ごとの実測（bench/calibrate-state.ts）。[状態][脅威][山の残り÷5]
+   * 脅威は 0：立直者なし（2副露以上の有無を問わない）、1：立直者なし・2副露以上がいる、2：立直1人、3：立直2人以上。
+   * otherEnd：他家が山から1枚ツモるごとに、他家の和了（自分は放銃していない）で局が終わる確率。
+   * dealIn：自分の打牌1回ごとに放銃する確率。
+   * ronRate：聴牌の種類ごとに、当たり牌が切られる割合。対局の結果と合うように決めた値（立直は、立直の収支の予測が実際と合う 0.5）
+   *   （ronRate・damaTenpai.ronRate は打牌1回ごとの平均で、なかなか出ない待ちほど長く残って何度も数えられるので、低めに出ていた）。
+   * riichiAppear：他家が山から1枚ツモるごとに、その他家が立直する確率（自分が立直すると大きく減る）
+   */
+  byState?: { otherEnd: StateTable; dealIn: StateTable; riichiAppear: StateTable; ronRate?: Record<'riichi' | 'dama' | 'open', number>; games?: number; generatedAt?: string }
+}
+
+/**
+ * 自分の手の状態（byState の分け方）：2向聴以上・1向聴・門前の聴牌（立直せず）・仕掛けた聴牌・立直
+ */
+export const SELF_STATES = ['far', 'one', 'dama', 'open', 'riichi'] as const
+export type SelfState = (typeof SELF_STATES)[number]
+export type StateTable = Record<SelfState, number[][]>
+/** byState の山の残りの区切り（枚） */
+export const WALL_BAND = 5
+
+/** 他家が切る牌の種類（discardFreq の分け方） */
+export type DiscardClass = '19' | '28' | '37' | 'honor'
+
+export function discardClass(kind: number): DiscardClass {
+  if (kind >= 27) return 'honor'
+  const r = kind % 9
+  return r === 0 || r === 8 ? '19' : r === 1 || r === 7 ? '28' : '37'
 }
 
 /** 聴牌者の状態：立直・門前のダマ・仕掛け */
@@ -195,8 +229,10 @@ export function futureDealIn(wall: number, threatsVisible: boolean): { rate: num
   return { rate: threatsVisible ? d.unseen[w] : d.all[w], loss: d.loss }
 }
 
-/** 他家の立直者がいないとき、他家の打牌1回あたりに新たな立直が出る確率（山の残り枚数 wall の時点） */
-export function riichiAppearRate(wall: number): number {
+/** 他家のツモ1回あたりに、その他家が新たに立直する確率（自分の手が state、山の残り枚数が wall、脅威が threat の時点） */
+export function riichiAppearRate(state: SelfState, wall: number, threat: number): number {
+  const t = CALIBRATION.byState?.riichiAppear
+  if (t) return bandOf(t[state][threat], wall)
   const r = CALIBRATION.riichiAppear
   if (r) return r.byWall[Math.max(0, Math.min(r.byWall.length - 1, Math.floor(wall / 10)))]
   return wall >= 20 ? 0.03 : 0.01
@@ -225,6 +261,51 @@ export function damaHazardFactor(wall: number, open: boolean, riichiThreats: num
   const base = h.byWall[b][k]
   if (n < 2000 || base <= 0) return 1
   return Math.max(0.3, Math.min(1.5, d.hazardByWall[open ? 1 : 0][b][k] / base))
+}
+
+/** discardFreq の欄を使うのに必要な、実際に切られた回数 */
+const MIN_DISCARD_HITS = 500
+
+/**
+ * 山の残りが wall のころ、他家がその種類の牌を切る割合（一様に並べた場合との比）。
+ * 実測がなければ、鳴きの機会の目安として使ってきたダマのロン率（全体の値）を返す
+ */
+export function discardFrequency(kind: number, wall: number): number {
+  const d = CALIBRATION.discardFreq
+  const c = discardClass(kind)
+  const row = d?.byClass[c]
+  if (row) {
+    const b = Math.max(0, Math.min(row.length - 1, Math.floor(wall / 20)))
+    if ((d.n[c][b] ?? 0) >= MIN_DISCARD_HITS) return row[b]
+  }
+  return ronRate(false)
+}
+
+/** byState の脅威の番号 */
+export function threatIndex(riichiThreats: number, openThreats: number): number {
+  return riichiThreats >= 2 ? 3 : riichiThreats === 1 ? 2 : openThreats > 0 ? 1 : 0
+}
+
+const bandOf = (row: number[], wall: number) => row[Math.max(0, Math.min(row.length - 1, Math.floor(wall / WALL_BAND)))]
+
+/** 自分の手が state のとき、他家のツモ1回あたりに、自分以外の和了で局が終わる確率（threat は threatIndex） */
+export function stateEndHazard(state: SelfState, wall: number, threat: number): number {
+  const t = CALIBRATION.byState?.otherEnd
+  if (t) return bandOf(t[state][threat], wall)
+  const riichi = Math.max(0, threat - 1)
+  const base = otherEndHazard(wall, riichi, threat === 1 ? 1 : 0, state === 'riichi')
+  return state === 'dama' || state === 'open' ? base * damaHazardFactor(wall, state === 'open', riichi) : base
+}
+
+/** 自分の手が state のとき、打牌1回あたりに放銃する確率（どの牌を切るかは問わない平均） */
+export function stateDealIn(state: SelfState, wall: number, threat: number): number {
+  const t = CALIBRATION.byState?.dealIn
+  return t ? bandOf(t[state][threat], wall) : futureDealIn(wall, false).rate
+}
+
+/** 聴牌しているとき、見えていない牌を一様に並べた場合と比べて、当たり牌が切られる割合 */
+export function tenpaiRonRate(state: RonState): number {
+  return CALIBRATION.byState?.ronRate?.[state] ?? (state === 'riichi' ? ronRate(true) : damaRonRate(state === 'open'))
 }
 
 /** 立直していない聴牌で、当たり牌が切られる割合（門前・仕掛け別。実測がなければダマ全体の値） */

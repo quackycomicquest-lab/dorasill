@@ -32,6 +32,8 @@ const bot = process.argv[4] ?? 'S'
 const BIG = 500
 /** 同時に打つ半荘の数 */
 const PARALLEL = Number(process.env.PARALLEL ?? 4)
+/** 何番目の半荘から始めるか（半荘を分けて、何本かのプロセスで並べて動かすとき） */
+const FROM = Number(process.env.FROM ?? 0)
 
 const paths = miaiPaths()
 const missing = missingMiai(paths)
@@ -208,7 +210,7 @@ async function playGame(g: number): Promise<void> {
 }
 
 // Miai の計算（1イベント約30ms）を待つあいだに、ほかの半荘の DORASILL の評価を進める
-const queue = Array.from({ length: games }, (_, g) => g)
+const queue = Array.from({ length: games }, (_, g) => FROM + g)
 await Promise.all(
   Array.from({ length: Math.min(PARALLEL, games) }, async () => {
     for (let g = queue.shift(); g !== undefined; g = queue.shift()) await playGame(g)
@@ -265,6 +267,6 @@ for (const r of split.slice(0, 12)) {
 
 const dir = process.env.MIAI_DIR ?? 'local-data/miai'
 mkdirSync(join(dir, 'compare'), { recursive: true })
-const file = join(dir, 'compare', `${EVALUATOR_VERSION}-${mode}-${bot}-${games}g.json`)
+const file = join(dir, 'compare', `${EVALUATOR_VERSION}-${mode}-${bot}-${games}g${FROM ? `-from${FROM}` : ''}.json`)
 writeFileSync(file, JSON.stringify({ engine: EVALUATOR_VERSION, mode, bot, games, scale, rows }, null, 1))
 console.log(`\n局面の一覧：${file}`)

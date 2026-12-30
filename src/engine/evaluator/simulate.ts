@@ -15,9 +15,10 @@
  *   （聴牌に取るときはフリテンにならない待ちを優先。脅威があるときは安全度がほぼ同じ打牌の中から選ぶ）
  * - 有効牌でなくても、ツモ牌の方が手の中で最も孤立した牌より役立つなら入れ替える（形の改善）
  * - 他家の捨て牌は、向聴数が進み、役（役牌・対々和・断幺九・混一色）の見込みがあれば鳴く
- *   （役牌のポン以外は鳴いた後が2向聴以内のとき。チーは上家の捨て牌だけ。立直中・脅威があって遠いときは鳴かない）
+ *   （役牌のポン以外は鳴いた後が2向聴以内のとき。チーは上家の捨て牌だけ。立直中・立直者がいて遠いときは鳴かない）
+ *   鳴ける牌が出る割合は、他家が切る牌の種類の偏り（序盤は字牌・1・9 が多く 3〜7 が少ない。実測）で決める
  *   鳴いたらすぐ打牌し、間の打ち手を飛ばして手番が進む
- * - 脅威（立直・2副露以上）があり2向聴以上なら、最も安全な牌を切って降りる
+ * - 立直者がいて2向聴以上なら、最も安全な牌を切って降りる（2副露以上の仕掛けだけなら降りずに手を進める。打牌ごとの放銃率は入る）
  * - 脅威があって聴牌（立直していない）なら、聴牌を保てる打牌ごとに「聴牌を続ける見込み（和了の見込み × 和了点 ＋ 聴牌料）」と
  *   「その牌の放銃率 × 放銃したときの失点」を比べ、差が最も大きい打牌を選ぶ。どれも損なら降りる（聴牌に取るときも同じ）
  * - 脅威がなくダマで聴牌しているときは、待ちが良くなる（見込みが1割以上増える）ツモなら待ちを替える（手変わり）。
@@ -29,24 +30,34 @@
  * - 門前で聴牌したら立直（立直後はツモ切り）。ただし打牌時点で聴牌の候補は、その候補の立直・ダマのまま進める（手変わりで待ちを替えたら立直する）
  */
 
-import { damaRonRate, drawPayment, riichiBonusRate, ronRate } from '../calibration/calibration'
+import { discardFrequency, drawPayment, riichiBonusRate, tenpaiRonRate, type SelfState } from '../calibration/calibration'
 import { createRng } from '../game/wall'
 import type { PlayerView } from '../game/view'
 import { waitingKinds } from '../rules/agari'
 import { calculateHandValue } from '../rules/score'
-import { chiitoitsuShanten, kokushiShanten, regularShantenUnadjusted } from '../rules/shanten'
+import { chiitoitsuShanten, kokushiShanten, regularAdvancingKinds, regularShantenUnadjusted } from '../rules/shanten'
 import { KIND_COUNT, type PhysicalTile, type TileKind } from '../rules/tile'
 import type { Meld } from '../rules/types'
 import { seatWindOf } from '../ai/value'
+
+/** 山の牌（SimSetup.pool）で、赤5に付ける印。牌の種類は 0〜33 なので、下の6ビットが種類になる */
+export const RED = 64
+const KIND_MASK = 63
+/** 赤5の持ち方（種類ごとに最大1枚なので、萬子・筒子・索子の3ビットで表す） */
+const redBit = (k: TileKind) => 1 << Math.floor(k / 9)
+const isFive = (k: TileKind) => k < 27 && k % 9 === 4
+
+export interface StateSeq {
+  now: Float64Array
+  later: Float64Array
+}
 
 export interface SimSetup {
   view: PlayerView
   melds: Meld[]
   menzen: boolean
-  /** 見えていない牌の種類（重複あり） */
-  pool: TileKind[]
-  /** 自分の残りツモ回数 */
-  ownTurns: number
+  /** 見えていない牌の種類（重複あり）。赤5は種類に RED を足した値で入れる */
+  pool: number[]
   /** 種類ごとの放銃確率（脅威全員の合計、0〜0.5） */
   dealInProb: Float64Array
   /** 種類ごとの放銃時の失点 */
@@ -57,19 +68,18 @@ export interface SimSetup {
   riichiVisible: boolean
   /** 見えている立直者の数 */
   riichiCount: number
-  /** 自分の t 回目のツモまでの他家の打牌1回ごとに、他家が新たに立直する確率（立直者が見えていないとき） */
-  riichiAppear: Float64Array
-  /** 自分の t 回目のツモまでの他家の打牌1回ごとに、自分以外の和了で局が終わる確率 */
-  otherEndHazard: Float64Array
-  /** 同上（自分が立直しているとき。他家が守りに回るので下がる） */
-  otherEndHazardSelfRiichi: Float64Array
+  /** 自分の t 回目のツモまでの他家のツモ1回ごとに、他家が新たに立直する確率（立直者が見えていないときだけ使う。now だけを読む） */
+  riichiAppear: Record<SelfState, StateSeq>
+  /**
+   * 自分の t 回目のツモまでの他家のツモ1回ごとに、自分以外の和了で局が終わる確率（自分の手の状態ごとの実測）。
+   * now：評価した時点の脅威のまま、later：この先に立直が出た後（立直者が見えていないとき、calm で混ぜる）
+   */
+  endHazard: Record<SelfState, StateSeq>
   /** 他家の和了で局が終わったときの平均失点（他家のツモの支払い。実測） */
   otherWinLoss: number
-  /** 自分が立直せずに聴牌しているとき、otherEndHazard に掛ける倍率（[門前, 仕掛け]、自分の t 回目のツモまで） */
-  damaHazardFactor: [Float64Array, Float64Array]
   hasThreat: boolean
-  /** 自分の t 回目のツモ後の打牌で、今は見えていない脅威（この先の立直・ダマ聴牌）に放銃する確率 */
-  futureDealIn: Float64Array
+  /** 自分の t 回目のツモ後の打牌で、今は見えていない脅威（この先の立直・ダマ聴牌）に放銃する確率（now・later は endHazard と同じ） */
+  futureDealIn: Record<SelfState, StateSeq>
   /** その場合の平均失点 */
   futureDealInLoss: number
   /** 自分の河にある牌の種類（フリテン判定） */
@@ -107,14 +117,18 @@ export interface SimOutcome {
   winRate: number
   winValue: number
   dealInRate: number
+  /** 他家の和了で局が終わった割合（放銃を除く）・流局した割合。和了・放銃と合わせて 1 になる（検証用） */
+  otherEndRate: number
+  drawRate: number
+  /** 和了率のうちツモの分（検証用） */
+  tsumoRate: number
 }
 
 const RIICHI_STICK = 1000
 // 以下の定数は AI 同士の大量対局で実測した値（calibration.json。無ければ経験則の既定値）
-const RON_RATE_DAMA = ronRate(false)
-const RON_RATE_DAMA_CLOSED = damaRonRate(false)
-const RON_RATE_DAMA_OPEN = damaRonRate(true)
-const RON_RATE_RIICHI = ronRate(true)
+const RON_RATE_DAMA_CLOSED = tenpaiRonRate('dama')
+const RON_RATE_DAMA_OPEN = tenpaiRonRate('open')
+const RON_RATE_RIICHI = tenpaiRonRate('riichi')
 const TENPAI_BONUS = drawPayment(true)
 const NOTEN_PENALTY = -drawPayment(false)
 const RIICHI_BONUS_RATE = riichiBonusRate()
@@ -125,6 +139,12 @@ const RIICHI_BONUS_RATE = riichiBonusRate()
  */
 const ONE_SHANTEN_PUSH_LIMIT = 0.05
 const ONE_SHANTEN_PUSH_LIMIT_MULTI = 0.01
+
+/** 向聴数が進まないツモで形を良くするとき、受け入れを数えて比べる打牌の数（多いほど手は速くなるが、計算が重くなる） */
+const SHAPE_CANDIDATES = 4
+
+/** 他家がその牌を切って鳴ける割合（見えていない牌から一様に引いた打牌を、牌の種類と山の残りの実測で間引く。1 で頭打ち） */
+const callRate = (k: TileKind, wall: number) => Math.min(1, discardFrequency(k, wall))
 
 const isYaochu = (k: TileKind) => k >= 27 || k % 9 === 0 || k % 9 === 8
 
@@ -168,15 +188,19 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
   let winSum = 0
   let winValueSum = 0
   let dealInSum = 0
+  let otherEndSum = 0
+  let drawSum = 0
+  let tsumoSum = 0
   const initialMelds = cand.melds ?? setup.melds
   const initialMenzen = cand.menzen ?? setup.menzen
   const allowCalls = setup.allowCalls !== false
   const yakuhai = new Set<TileKind>([31, 32, 33, seatWindOf(setup.view), setup.view.round.wind])
-  const need = setup.ownTurns * 4
+  const need = setup.view.wallRemaining
   const poolCount = new Int8Array(KIND_COUNT)
-  for (const k of setup.pool) poolCount[k]++
+  for (const k of setup.pool) poolCount[k & KIND_MASK]++
+  const initialReds = cand.redKinds.reduce((b, k) => b | redBit(k), 0)
   const effCache = effectiveCacheOf(setup)
-  /** 聴牌の形ごとの待ちと和了点。和了点は赤5（候補ごとに違う）で変わるので、この候補の試行どうしで使い回す */
+  /** 聴牌の形ごとの待ちと和了点。この候補の試行どうしで使い回す */
   const waitValueCache = new Map<string, WaitValue[]>()
   const keeperCache = new Map<string, TileKind[]>()
 
@@ -193,6 +217,14 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     }
 
     const c = cand.counts.slice()
+    /** 今の手牌にある赤5（引いた赤5も打点に数える） */
+    let reds = initialReds
+    /** 手牌から k が減った後に呼ぶ。同じ5が残っていれば赤を残し、なくなれば赤も手から出る */
+    const dropRed = (k: TileKind): boolean => {
+      if (!isFive(k) || c[k] > 0 || !(reds & redBit(k))) return false
+      reds &= ~redBit(k)
+      return true
+    }
     // 残り枚数の目安（見えていない枚数 − この試行で自分が引いた分）
     const avail = (k: TileKind) => Math.max(0, poolCount[k] + cand.counts[k] - c[k])
     // 鳴きで変わる副露の状態（試行ごとに初期化）
@@ -215,8 +247,20 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     const passed = (k: TileKind) => {
       if (setup.riichiDealInProb[k] > 0) danger[k] = Math.max(0, setup.dealInProb[k] - setup.riichiDealInProb[k])
     }
-    // 他家の立直がまだ出ていない確率（形式聴牌を流局まで保てる見込み）
+    // 他家の立直がまだ出ていない確率（立直者が見えていないとき）
     let calm = 1
+
+    /** 自分の手の状態（endHazard・futureDealIn の分け方） */
+    const selfState = (): SelfState =>
+      riichi ? 'riichi' : shanten >= 2 ? 'far' : shanten === 1 ? 'one' : menzen ? 'dama' : 'open'
+    /** t 回目の値。立直者が見えていなければ、この先に立直が出ている見込みの分だけ「出た後」の値を混ぜる */
+    const rateAt = (seq: StateSeq, t: number): number => {
+      const now = seq.now[t] ?? 0
+      return setup.riichiVisible ? now : calm * now + (1 - calm) * (seq.later[t] ?? 0)
+    }
+
+    /** 和了点に、この先に立直した他家の立直棒（評価した時点の供託には入っていない分）を足す */
+    const withSticks = (v: number) => (v > 0 && !setup.riichiVisible ? v + (1 - calm) * RIICHI_STICK : v)
 
     // 打牌した瞬間の放銃
     let alive = 1
@@ -246,7 +290,7 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       for (const w of waitingKinds(c, meldCount)) {
         if (c[w] >= 4) continue
         c[w]++
-        const v = winValue(setup, cand, melds, menzen, c, w, false, false) || winValue(setup, cand, melds, menzen, c, w, true, false)
+        const v = winValue(setup, reds, melds, menzen, c, w, false, false) || winValue(setup, reds, melds, menzen, c, w, true, false)
         c[w]--
         if (v > 0) return true
       }
@@ -267,7 +311,7 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
      */
     const tenpaiGain = (k: TileKind, t: number): number => {
       c[k]--
-      const key = `${c.join('')}|${meldKinds.map((m) => m.join(',')).join('/')}|${menzen ? 1 : 0}`
+      const key = `${c.join('')}|${meldKinds.map((m) => m.join(',')).join('/')}|${menzen ? 1 : 0}|${reds}`
       let waits = waitValueCache.get(key)
       if (!waits) {
         waits = []
@@ -276,8 +320,8 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
           c[w]++
           waits.push({
             w,
-            ron: winValue(setup, cand, melds, menzen, c, w, false, false),
-            tsumo: winValue(setup, cand, melds, menzen, c, w, true, false),
+            ron: winValue(setup, reds, melds, menzen, c, w, false, false),
+            tsumo: winValue(setup, reds, melds, menzen, c, w, true, false),
           })
           c[w]--
         }
@@ -303,8 +347,8 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       const unseen = Math.max(1, setup.pool.length - idx)
       const win = Math.min(0.9, chance / unseen)
       // 他家の和了で局が終わる見込み（1巡に3回の打牌）
-      const end = Math.min(0.9, 3 * (setup.otherEndHazard[t + 1] ?? 0) * (setup.damaHazardFactor[menzen ? 0 : 1][t + 1] ?? 1))
-      const turnsLeft = Math.max(0, setup.ownTurns - t - 1)
+      const end = Math.min(0.9, 3 * rateAt(setup.endHazard[menzen ? 'dama' : 'open'], t + 1))
+      const turnsLeft = Math.floor((m - idx) / 4)
       const stay = Math.max(0, 1 - win - end)
       const reach = stay ** turnsLeft
       const turns = stay >= 1 ? turnsLeft : (1 - reach) / (1 - stay)
@@ -349,7 +393,7 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     }
 
     /** 他家の捨て牌 x を鳴くか判断し、鳴いたら打牌まで済ませて true */
-    const tryCall = (x: TileKind, canChi: boolean, t: number): boolean => {
+    const tryCall = (x: TileKind, xRed: boolean, canChi: boolean, t: number): boolean => {
       if (!allowCalls || riichi || meldCount >= 4 || shanten <= 0) return false
       const options: { remove: [TileKind, TileKind]; type: 'pon' | 'chi' }[] = []
       if (c[x] >= 2) options.push({ remove: [x, x], type: 'pon' })
@@ -392,21 +436,25 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       if (!best) return false
       const yakuhaiPon = best.opt.type === 'pon' && yakuhai.has(x)
       if (!yakuhaiPon && best.s > 2) return false
-      if (setup.hasThreat && best.s >= 2) return false
+      if (setup.riichiVisible && best.s >= 2) return false
 
       // 鳴く：副露を加え、門前でなくなり、すぐ打牌する
       const kinds = [best.opt.remove[0], best.opt.remove[1], x].sort((a, b) => a - b)
       c[best.opt.remove[0]]--
       c[best.opt.remove[1]]--
       const id0 = 2000 + meldKinds.length * 4
-      melds = [...melds, { type: best.opt.type, tiles: kinds.map((k, i) => ({ id: id0 + i, kind: k, red: false })) }]
+      // 鳴いた牌の赤と、手から出した赤5は、副露の側で数える
+      const red = xRed ? x : (best.opt.remove.find((k) => dropRed(k)) ?? -1)
+      const at = kinds.indexOf(red)
+      melds = [...melds, { type: best.opt.type, tiles: kinds.map((k, i) => ({ id: id0 + i, kind: k, red: i === at })) }]
       meldKinds.push(kinds)
       meldCount++
       menzen = false
       c[best.d]--
+      dropRed(best.d)
       furiten.add(best.d)
       shanten = best.s
-      discardRisk(best.d, setup.futureDealIn[t] ?? 0)
+      discardRisk(best.d, rateAt(setup.futureDealIn[selfState()], t))
       passed(best.d)
       return true
     }
@@ -416,26 +464,29 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     let wonAfterRiichi = 0
     let ended = false
     let idx = 0
-    for (let t = 0; t < setup.ownTurns && idx < m && !ended; t++) {
+    // 山が尽きるまで繰り返す。t は山が4枚減るごとに1進む（自分が鳴くと、山が減らないまま自分の番が終わる）
+    for (let first = true; idx < m && !ended; first = false) {
+      const t = Math.floor(idx / 4)
       // 他家3人の打牌（ロンの機会）。他家は当たり牌をいつも切るわけではないので、
       // 当たり牌が出る割合を掛ける（立直していれば他家は警戒してさらに出にくい）
-      const others = t === 0 && cand.drawFirst ? 0 : 3
+      const others = first && cand.drawFirst ? 0 : 3
       let called = false
       for (let j = 0; j < others && idx < m; j++) {
         // 他家の和了で局が終わる（ツモなら支払う）
-        // 立直せずに聴牌しているときは、自分が先に和了る分だけ他家の和了が減る（実測の倍率）
-        const h = riichi
-          ? setup.otherEndHazardSelfRiichi[t]
-          : setup.otherEndHazard[t] * (shanten === 0 ? (setup.damaHazardFactor[menzen ? 0 : 1][t] ?? 1) : 1)
+        // 自分の手が進んでいるほど自分が先に和了るので他家の和了は減り、遠い手のときは増える（状態ごとの実測）
+        const h = rateAt(setup.endHazard[selfState()], t)
         outcome -= alive * h * setup.otherWinLoss
+        otherEndSum += alive * h
         alive *= 1 - h
-        calm *= 1 - (setup.riichiAppear[t] ?? 0)
-        const tile = pool[idx++]
+        calm *= 1 - (setup.riichiAppear[selfState()].now[t] ?? 0)
+        const drawn = pool[idx++]
+        const tile = drawn & KIND_MASK
+        const tileRed = drawn >= RED
         // 聴牌していればロンの機会
         if (shanten === 0) {
           c[tile]++
           if (fastShanten(c, meldCount) === -1 && !isFuriten(c, tile, furiten, meldCount)) {
-            const v = winValue(setup, cand, melds, menzen, c, tile, false, riichi)
+            const v = withSticks(winValue(setup, tileRed ? reds | redBit(tile) : reds, melds, menzen, c, tile, false, riichi))
             if (v > 0) {
               const p = alive * (riichi ? RON_RATE_RIICHI : menzen ? RON_RATE_DAMA_CLOSED : RON_RATE_DAMA_OPEN)
               outcome += p * v
@@ -449,8 +500,9 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
         }
         passed(tile)
         // 鳴き（チーは上家＝この直前の打ち手 j=2 の捨て牌だけ）。鳴いたら間の打ち手は飛ばし、自分のツモもない。
-        // 他家は欲しい牌を一様には切らないので、ロンと同じ割合で機会を間引く（候補間で同じ判定になるよう、試行番号と山の位置で決める）
-        if (callChance(i, idx) < RON_RATE_DAMA && tryCall(tile, j === 2, t)) {
+        // 他家は牌を一様には切らない（序盤は字牌・1・9 が多く、3〜7 は少ない）ので、実測した種類ごとの割合で機会を間引く
+        // （候補間で同じ判定になるよう、試行番号と山の位置で決める）
+        if (callChance(i, idx) < callRate(tile, setup.view.wallRemaining - idx) && tryCall(tile, tileRed, j === 2, t)) {
           called = true
           break
         }
@@ -458,13 +510,16 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       if (called) continue
       if (idx >= m) break
       // 自分のツモ
-      const draw = pool[idx++]
+      const drawnTile = pool[idx++]
+      const draw = drawnTile & KIND_MASK
       c[draw]++
+      if (drawnTile >= RED) reds |= redBit(draw)
       if (shanten === 0 && fastShanten(c, meldCount) === -1) {
-        const v = winValue(setup, cand, melds, menzen, c, draw, true, riichi)
+        const v = withSticks(winValue(setup, reds, melds, menzen, c, draw, true, riichi))
         if (v > 0) {
           outcome += alive * v
           won += alive
+          tsumoSum += alive
           wonPoints += alive * v
           if (riichi) wonAfterRiichi += alive
           alive = 0
@@ -478,7 +533,7 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
       if (!riichi) {
         const s14 = fastShanten(c, meldCount)
         const advancing = s14 < shanten && s14 >= 0
-        if (setup.hasThreat && shanten >= 2) {
+        if (setup.riichiVisible && shanten >= 2) {
           // 降り：最も安全な牌
           discard = safestTile()
         } else if (setup.hasThreat && shanten === 0 && s14 >= 0 && !yakuBeforeDraw(draw)) {
@@ -562,7 +617,29 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
                 worst = k
               }
             }
-            if (worst >= 0 && u0(draw) > worstU + 0.5) {
+            if (shanten <= 2 && connects(c, draw)) {
+              // 役立ち度の小さい順に、向聴数を保てる牌を SHAPE_CANDIDATES 個まで選び、受け入れの多いものを切る
+              const order: { k: TileKind; u: number }[] = []
+              for (let k = 0; k < KIND_COUNT; k++) if (c[k] > 0) order.push({ k, u: u0(k) })
+              order.sort((a, b) => a.u - b.u)
+              let bestScore = -Infinity
+              let tried = 0
+              for (const o of order) {
+                if (tried >= SHAPE_CANDIDATES) break
+                c[o.k]--
+                if (fastShanten(c, meldCount) === shanten) {
+                  tried++
+                  let u = 0
+                  for (const w of effectiveKinds(c, shanten, meldCount, effCache)) u += avail(w)
+                  const score = u - o.u * 0.01
+                  if (score > bestScore) {
+                    bestScore = score
+                    discard = o.k
+                  }
+                }
+                c[o.k]++
+              }
+            } else if (worst >= 0 && u0(draw) > worstU + 0.5) {
               c[worst]--
               const s = fastShanten(c, meldCount)
               c[worst]++
@@ -572,20 +649,22 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
         }
       }
       c[discard]--
+      dropRed(discard)
       furiten.add(discard)
       if (recompute) shanten = fastShanten(c, meldCount)
-      const folding = !riichi && setup.hasThreat && (shanten >= 2 || recompute)
-      discardRisk(discard, (setup.futureDealIn[t] ?? 0) * (folding ? 0.5 : 1))
+      const folding = !riichi && setup.riichiVisible && (shanten >= 2 || recompute)
+      discardRisk(discard, rateAt(setup.futureDealIn[selfState()], t) * (folding ? 0.5 : 1))
       passed(discard)
 
       // 門前で（新たに）聴牌したら立直する
-      if (!riichi && (!decidedAtStart || waitChanged) && menzen && shanten === 0 && t < setup.ownTurns - 1) {
+      if (!riichi && (!decidedAtStart || waitChanged) && menzen && shanten === 0 && m - idx >= 4) {
         riichi = true
         stickWeight = alive
       }
     }
 
     if (!ended) {
+      drawSum += alive
       if (shanten !== 0) outcome -= alive * NOTEN_PENALTY
       else if (hasYakuWait()) outcome += alive * TENPAI_BONUS
       else {
@@ -616,6 +695,9 @@ export function simulateCandidate(setup: SimSetup, cand: SimCandidate, n: number
     winRate: winSum / n,
     winValue: winSum > 0 ? winValueSum / winSum : 0,
     dealInRate: dealInSum / n,
+    otherEndRate: otherEndSum / n,
+    drawRate: drawSum / n,
+    tsumoRate: tsumoSum / n,
   }
 }
 
@@ -706,13 +788,18 @@ function effectiveKinds(c: number[], s: number, meldCount: number, cache: Map<st
       for (let d = -2; d <= 2; d++) if (r + d >= 0 && r + d <= 8) near[k + d] = 1
     }
   }
-  if (meldCount === 0 && kokushiShanten(c) <= s + 1) for (const k of YAOCHU) near[k] = 1
-  const out: TileKind[] = []
-  for (let w = 0; w < KIND_COUNT; w++) {
-    if (!near[w] || c[w] >= 4) continue
-    c[w]++
-    if (fastShanten(c, meldCount) < s) out.push(w)
-    c[w]--
+  let out = regularAdvancingKinds(c, meldCount, s, (w) => near[w] === 1)
+  // 七対子・国士無双は、それ自身のシャンテン数が s 以下のときだけ、1枚で s より小さくなりうる
+  if (meldCount === 0 && (chiitoitsuShanten(c) <= s || kokushiShanten(c) <= s)) {
+    if (kokushiShanten(c) <= s) for (const k of YAOCHU) near[k] = 1
+    const regular = new Set(out)
+    out = []
+    for (let w = 0; w < KIND_COUNT; w++) {
+      if (!near[w] || c[w] >= 4) continue
+      c[w]++
+      if (regular.has(w) || Math.min(chiitoitsuShanten(c), kokushiShanten(c)) < s) out.push(w)
+      c[w]--
+    }
   }
   if (cache.size >= EFFECTIVE_CACHE_LIMIT) cache.clear()
   cache.set(key, out)
@@ -777,7 +864,8 @@ function isFuriten(c14: number[], winTile: TileKind, furiten: Set<TileKind>, mel
 /** 和了点（ロンは放銃者の支払い、ツモは合計）。役がなければ 0 */
 function winValue(
   setup: SimSetup,
-  cand: SimCandidate,
+  /** 手牌にある赤5（redBit の合計） */
+  reds: number,
   melds: Meld[],
   menzen: boolean,
   c14: number[],
@@ -786,11 +874,10 @@ function winValue(
   riichi: boolean,
 ): number {
   const hand: PhysicalTile[] = []
-  const reds = new Set(cand.redKinds)
   let winTile: PhysicalTile | null = null
   for (let k = 0; k < KIND_COUNT; k++) {
     for (let j = 0; j < c14[k]; j++) {
-      const t: PhysicalTile = { id: 1000 + k * 4 + j, kind: k, red: j === 0 && reds.has(k) }
+      const t: PhysicalTile = { id: 1000 + k * 4 + j, kind: k, red: j === 0 && isFive(k) && (reds & redBit(k)) !== 0 }
       hand.push(t)
       if (k === winKind && j === c14[k] - 1) winTile = t
     }

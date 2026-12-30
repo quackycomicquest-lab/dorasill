@@ -9,6 +9,7 @@
 - `plotduck.com` の登録と更新はエックスサーバー、DNS は Cloudflare。`https://plotduck.com/` は法人HPが使う（学習系アプリのリポジトリの D-077・D-078）。
 - DNS：Cloudflare に `CNAME` `dorasill` → `quackycomicquest-lab.github.io`（プロキシはオフ＝DNS only。オンにすると GitHub が証明書を作れないことがある）。
 - GitHub：リポジトリの Settings → Pages → Custom domain に `dorasill.plotduck.com`。GitHub に登録してから DNS を足す（逆だと、ほかの人にそのアドレスを使われるおそれがある）。DNS を消すときは、先に GitHub 側の設定も外す。
+- https：証明書は GitHub が自動で作り、自動で更新する。DNS を足す前に登録した場合など、作られないままのときは、GitHub の Custom domain を一度外して同じ値を入れ直すと始まる（2026-12-29 は約1分で発行、全部のサーバーに行き渡るまで約2分）。「Enforce HTTPS」はオン。
 - アプリ：`SITE_URL`。
 - 前のアドレス（`https://quackycomicquest-lab.github.io/dorasill/`）を開くと、新しいアドレスへ転送される。**記録はアドレスごとに別なので引き継がれない。** ホーム画面のアイコンも追加し直す。
 

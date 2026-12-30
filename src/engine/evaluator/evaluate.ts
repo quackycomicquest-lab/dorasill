@@ -18,12 +18,15 @@
 
 import { findThreats, seenCounts, tileDanger } from '../ai/danger'
 import {
-  damaHazardFactor,
   dealInLoss as dealInLossFor,
   futureDealIn,
-  otherEndHazard,
   otherWinLoss,
   riichiAppearRate,
+  SELF_STATES,
+  stateDealIn,
+  stateEndHazard,
+  threatIndex,
+  type SelfState,
 } from '../calibration/calibration'
 import { chiForbidden } from '../game/game'
 import type { Action, CalledMeld, Seat } from '../game/types'
@@ -34,7 +37,7 @@ import { waitingKinds } from '../rules/agari'
 import { calculateShanten } from '../rules/shanten'
 import { countsOfTiles, kindName, KIND_COUNT, type PhysicalTile, type TileKind } from '../rules/tile'
 import type { Meld } from '../rules/types'
-import { simulateCandidate, type SimCandidate, type SimSetup } from './simulate'
+import { RED, simulateCandidate, type SimCandidate, type SimSetup, type StateSeq } from './simulate'
 import {
   EVALUATOR_VERSION,
   SIMULATIONS,
@@ -570,6 +573,21 @@ function refineResult(r: Result, setup: SimSetup, extra: number, seed: number): 
 // ---------------------------------------------------------------------------
 // 準備
 
+/** 赤が1枚ずつ入る牌（五萬・五筒・五索） */
+const RED_FIVE_KINDS: TileKind[] = [4, 13, 22]
+
+/** もう見えている赤5の種類（手牌・河・副露。ドラ表示牌が赤かどうかは区別しない） */
+function seenRedKinds(view: PlayerView): Set<TileKind> {
+  const out = new Set<TileKind>()
+  const add = (t: PhysicalTile) => t.red && out.add(t.kind)
+  view.hand.forEach(add)
+  for (const p of view.players) {
+    p.river.forEach((r) => add(r.tile))
+    p.melds.forEach((m) => m.tiles.forEach(add))
+  }
+  return out
+}
+
 const ALL_KINDS: TileKind[] = Array.from({ length: KIND_COUNT }, (_, k) => k)
 
 /**
@@ -590,8 +608,13 @@ export function furitenWaits(view: PlayerView, kind: TileKind): TileKind[] {
 export function buildSetup(view: PlayerView): SimSetup {
   const me = view.players[view.seat]
   const seen = seenCounts(view)
-  const pool: TileKind[] = []
-  for (let k = 0; k < KIND_COUNT; k++) for (let j = seen[k]; j < 4; j++) pool.push(k)
+  const pool: number[] = []
+  const redSeen = seenRedKinds(view)
+  for (let k = 0; k < KIND_COUNT; k++) {
+    // 5 のうち1枚は赤（まだ見えていなければ、見えていない牌の1枚を赤とする）
+    const red = RED_FIVE_KINDS.includes(k) && !redSeen.has(k)
+    for (let j = seen[k]; j < 4; j++) pool.push(red && j === seen[k] ? k + RED : k)
+  }
 
   const threats = findThreats(view)
   const riichiThreats = threats.filter((t) => t.riichi).length
@@ -618,20 +641,28 @@ export function buildSetup(view: PlayerView): SimSetup {
     melds: me.melds,
     menzen: me.melds.every((m) => m.type === 'ankan'),
     pool,
-    ownTurns: Math.floor(view.wallRemaining / 4),
     dealInProb,
     dealInLoss,
-    // 他家の打牌1回あたりに、自分以外の和了で局が終わる確率（山の残り枚数ごとの実測値）
-    otherEndHazard: hazardSeq(view.wallRemaining, riichiThreats, openThreats, false),
-    otherEndHazardSelfRiichi: hazardSeq(view.wallRemaining, riichiThreats, openThreats, true),
+    // 他家のツモ1回あたりに、自分以外の和了で局が終わる確率（自分の手の状態・脅威・山の残り枚数ごとの実測値）
+    // t 回目の自分のツモの前に、他家は山が 4t+1〜4t+3 枚減ったところでツモる
+    endHazard: byStateSeq(view.wallRemaining, 2, (s, wall, later) =>
+      stateEndHazard(s, wall, later ? RIICHI_THREAT : threatIndex(riichiThreats, openThreats)),
+    ),
     otherWinLoss: otherWinLoss(riichiThreats, view.seat === view.round.dealer),
-    damaHazardFactor: [damaFactorSeq(view.wallRemaining, false, riichiThreats), damaFactorSeq(view.wallRemaining, true, riichiThreats)],
     hasThreat: threats.length > 0,
     riichiDealInProb,
     riichiVisible: riichiThreats > 0,
     riichiCount: riichiThreats,
-    riichiAppear: riichiAppearSeq(view.wallRemaining),
-    futureDealIn: futureDealInSeq(view.wallRemaining, threats.length > 0),
+    riichiAppear: byStateSeq(view.wallRemaining, 2, (s, wall) => riichiAppearRate(s, wall, threatIndex(riichiThreats, openThreats))),
+    // t 回目のツモ後の打牌は、山が 4(t+1) 枚ほど減った時点。脅威が見えているときは、それは牌ごとの危険度で数えるので、
+    // 見えていない聴牌への放銃だけを足す
+    futureDealIn: byStateSeq(view.wallRemaining, 4, (s, wall, later) =>
+      later
+        ? stateDealIn(s, wall, RIICHI_THREAT)
+        : threats.length > 0
+          ? futureDealIn(wall, true).rate
+          : stateDealIn(s, wall, 0),
+    ),
     futureDealInLoss: futureDealIn(view.wallRemaining, threats.length > 0).loss,
     // 立直後に当たり牌を見逃したフリテン（その局ずっとロンできない）は、全ての牌を河にあるものとして扱う
     riverKinds: me.riichi && view.isFuriten ? ALL_KINDS : me.river.map((r) => r.tile.kind),
@@ -640,33 +671,18 @@ export function buildSetup(view: PlayerView): SimSetup {
   }
 }
 
-function futureDealInSeq(wall: number, threatsVisible: boolean): Float64Array {
-  const turns = Math.floor(wall / 4) + 1
-  const seq = new Float64Array(turns)
-  // t 回目のツモ後の打牌は、山が 4(t+1) 枚ほど減った時点
-  for (let t = 0; t < turns; t++) seq[t] = futureDealIn(Math.max(0, wall - 4 * (t + 1)), threatsVisible).rate
-  return seq
-}
+/** 立直者が1人いるときの脅威の番号（この先に立直が出た後の値に使う） */
+const RIICHI_THREAT = threatIndex(1, 0)
 
-function damaFactorSeq(wall: number, open: boolean, riichiThreats: number): Float64Array {
-  const turns = Math.floor(wall / 4)
-  const seq = new Float64Array(turns)
-  for (let t = 0; t < turns; t++) seq[t] = damaHazardFactor(Math.max(0, wall - 4 * t), open, riichiThreats)
-  return seq
-}
-
-function riichiAppearSeq(wall: number): Float64Array {
-  const turns = Math.floor(wall / 4)
-  const seq = new Float64Array(turns)
-  for (let t = 0; t < turns; t++) seq[t] = riichiAppearRate(Math.max(0, wall - 4 * t))
-  return seq
-}
-
-function hazardSeq(wall: number, riichiThreats: number, openThreats: number, selfRiichi: boolean): Float64Array {
-  const turns = Math.floor(wall / 4) + 1
-  const seq = new Float64Array(turns)
-  for (let t = 0; t < turns; t++) seq[t] = otherEndHazard(Math.max(0, wall - 4 * t), riichiThreats, openThreats, selfRiichi)
-  return seq
+/** 自分の手の状態ごとに、t 回目（山の残りが wall − 4t − offset のとき）の値を並べる */
+function byStateSeq(
+  wall: number,
+  offset: number,
+  rate: (state: SelfState, wall: number, later: boolean) => number,
+): Record<SelfState, StateSeq> {
+  const seq = (s: SelfState, later: boolean) =>
+    Float64Array.from({ length: Math.floor(wall / 4) + 1 }, (_, t) => rate(s, Math.max(0, wall - 4 * t - offset), later))
+  return Object.fromEntries(SELF_STATES.map((s) => [s, { now: seq(s, false), later: seq(s, true) }])) as Record<SelfState, StateSeq>
 }
 
 // ---------------------------------------------------------------------------
