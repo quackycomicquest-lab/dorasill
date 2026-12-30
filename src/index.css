@@ -1094,15 +1094,17 @@ html.phone-land .modal__card.share {
   align-items: center;
   justify-content: center;
   gap: 0.4cqw;
+  line-height: 1.25;
 }
+/* 文字は読める大きさ（px）を下限にするが、卓が小さいときはパネルからはみ出さない大きさ（cqw）で止める */
 .center__round {
   font-weight: 800;
-  font-size: max(12px, 3.2cqw);
+  font-size: clamp(3.2cqw, 12px, 4.4cqw);
   color: var(--accent-ink);
   letter-spacing: 0.08em;
 }
 .center__wall {
-  font-size: max(10px, 2cqw);
+  font-size: clamp(2cqw, 10px, 3.4cqw);
   color: var(--muted);
 }
 .center__wall b {
@@ -1112,7 +1114,7 @@ html.phone-land .modal__card.share {
 .center__sticks {
   display: flex;
   gap: 1.2cqw;
-  font-size: max(9px, 1.6cqw);
+  font-size: clamp(1.6cqw, 9px, 2.7cqw);
   color: var(--muted);
 }
 /* 中央パネルの各辺：その席の風と点数（席の向きに回転したレイヤーの中に置く） */
@@ -1135,12 +1137,12 @@ html.phone-land .modal__card.share {
   place-items: center;
   width: 3.4cqw;
   height: 3.4cqw;
-  min-width: 14px;
-  min-height: 14px;
+  min-width: min(14px, 4cqw);
+  min-height: min(14px, 4cqw);
   border-radius: 50%;
   background: var(--bg-2);
   font-weight: 800;
-  font-size: max(8px, 2cqw);
+  font-size: clamp(2cqw, 8px, 2.6cqw);
 }
 .center-side__wind.is-dealer {
   background: var(--ng);
@@ -1148,7 +1150,7 @@ html.phone-land .modal__card.share {
 }
 .center-side__points {
   font-weight: 800;
-  font-size: max(9px, 2.5cqw);
+  font-size: clamp(2.5cqw, 9px, 3cqw);
   letter-spacing: 0.02em;
 }
 .center-side.is-active::after {
@@ -3783,10 +3785,10 @@ html.phone-land .page {
 
 /* iPhone（横画面）：操作バーは画面の下端に小さく。手牌はその上で、対局画面と同じく卓の手前に重ねる
    （卓の手前の縁は手牌に隠れてよい） */
-/* 検討画面は手牌の下に操作バーがあり、手牌が対局画面より上に来る。対局画面と同じく卓を大きくすると
-   自分の河の2段目から手牌に隠れるので、卓は手前の辺が範囲の幅に収まる大きさのままにする */
+/* 手牌の下に操作バー（高さ 34px）があるぶん手牌が上に来るので、対局画面の卓の大きさからその高さを引く。
+   河の3段目が手牌の上に収まり、奥の辺と左右の河が範囲の幅に収まるのは対局画面と同じ */
 html.phone-land .game--replay {
-  --board-s: min(calc((var(--app-h) - var(--hand-h) - 4px) / 0.85), calc(var(--app-h) - 8px), calc(var(--board-w) / 1.5));
+  --board-s: min(calc((var(--app-h) - var(--hand-h) - 38px) / 0.82), calc(var(--board-w) / 1.2));
 }
 html.phone-land .game--replay .replay-bar {
   width: fit-content;
@@ -3803,8 +3805,9 @@ html.phone-land .game--replay .replay-bar__group {
 html.phone-land .game--replay .replay-bar__group + .replay-bar__group {
   padding-left: 6px;
 }
+/* ボタン7個が手牌の幅に収まるように縮める（128px は局・巡目の表示と隙間の分） */
 html.phone-land .game--replay .replay-bar__btn {
-  width: 38px;
+  width: min(38px, calc((var(--area-w) - 128px) / 7));
   height: 28px;
 }
 html.phone-land .game--replay .replay-bar__btn svg {
@@ -3815,6 +3818,15 @@ html.phone-land .game--replay .replay-bar__label {
   min-width: 0;
   padding: 2px 5px;
   font-size: 0.7rem;
+}
+/* とくに小さい画面：局・巡目の表示を外して、ボタンの押せる大きさを残す（局は左上にも出ている） */
+@media (orientation: portrait) and (max-height: 640px), (orientation: landscape) and (max-width: 640px) {
+  html.phone-land .game--replay .replay-bar__label {
+    display: none;
+  }
+  html.phone-land .game--replay .replay-bar__btn {
+    width: min(38px, calc((var(--area-w) - 40px) / 7));
+  }
 }
 html.phone-land .game--replay .topbar__date {
   display: none;

@@ -34,14 +34,34 @@ body {
   padding-top: max(12px, env(safe-area-inset-top));
   padding-bottom: 12px;
 }
+/* 戻るボタンは、下まで読んでもすぐ押せるよう画面の上に残す */
+.from-app .doc__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+.doc__back {
+  display: none;
+}
+.from-app .doc__back {
+  display: inline-flex;
+}
+.from-app .doc__open {
+  display: none;
+}
 .doc__brand {
   color: inherit;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-decoration: none;
 }
+
 .doc__open {
   display: inline-flex;
+}
+.doc__back,
+.doc__open {
   align-items: center;
   min-height: 44px;
   padding: 0 18px;
@@ -227,6 +247,7 @@ thead ~ tbody td:not(:last-child) {
     transform: translateX(var(--vp-w, 100vw)) rotate(90deg);
   }
   html.from-app .doc__bar {
-    padding-top: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 }

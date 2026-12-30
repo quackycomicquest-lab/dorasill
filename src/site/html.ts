@@ -34,7 +34,9 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
           else document.currentScript.parentElement.remove()
         </script></aside>`
       : '',
+    // アプリから開いたときは「戻る」、検索などから直接来たときは「アプリを開く」を出す（pages.css の .from-app）
     header: `<header class="doc__bar">
+      <a class="doc__back" href="../">← ホームに戻る</a>
       <a class="doc__brand" href="../">DORASILL</a>
       <a class="doc__open" href="../">アプリを開く</a>
     </header>`,

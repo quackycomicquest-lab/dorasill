@@ -18,6 +18,7 @@ describe('読み物のページ', () => {
       expect(html).not.toMatch(/<!--site:|__SITE_URL__/)
       expect(html).toContain(`<link rel="canonical" href="https://example.com/pages/${file}" />`)
       for (const p of PAGES) expect(html).toContain(`href="${p.file}"`)
+      expect(html).toContain('<a class="doc__back" href="../">← ホームに戻る</a>')
       // アプリから開いたときに横画面のままにする仕組み
       expect(html).toContain(FROM_APP_KEY)
       expect(html).toContain('viewport-fit=cover')

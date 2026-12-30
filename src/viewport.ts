@@ -31,6 +31,8 @@ export function setupViewport(): void {
 
   update()
   window.addEventListener('resize', update)
+  // 履歴を戻ってきたとき（離れている間に端末の向きが変わっていることがある）
+  window.addEventListener('pageshow', update)
   window.addEventListener('orientationchange', () => setTimeout(update, 150))
   window.visualViewport?.addEventListener('resize', update)
   coarse?.addEventListener?.('change', update)
