@@ -13,6 +13,7 @@ import type { PhysicalTile } from '../engine/rules/tile'
 import type { PlayerView } from '../engine/game/view'
 import { Tile, type TileSize, type TileSolid } from './Tile'
 import { seatWind } from './labels'
+import { meldRow } from './meldRow'
 import type { PlayerInfo } from './useGame'
 
 interface Props {
@@ -139,33 +140,13 @@ function Sides({ className }: { className: string }) {
 export function Melds({ melds, owner, size, solid }: { melds: CalledMeld[]; owner: Seat; size: TileSize; solid?: TileSolid }) {
   return (
     <div className="melds">
-      {melds.map((m, i) => {
-        const tiles = [...m.tiles]
-        if (m.type === 'ankan') {
-          return (
-            <div key={i} className="meld" aria-label="暗槓">
-              <Tile tile={null} size={size} solid={solid} />
-              <Tile tile={tiles[1]} size={size} solid={solid} />
-              <Tile tile={tiles[2]} size={size} solid={solid} />
-              <Tile tile={null} size={size} solid={solid} />
-            </div>
-          )
-        }
-        // 鳴いた牌を、鳴いた相手の方向に横向きで置く（上家=左、対面=中央、下家=右）
-        const called = m.calledTile!
-        const rest = tiles.filter((t) => t.id !== called.id)
-        const rel = m.from === null ? 0 : (m.from - owner + 4) % 4
-        const at = rel === 3 ? 0 : rel === 2 ? 1 : rest.length
-        const ordered = [...rest]
-        ordered.splice(at, 0, called)
-        return (
-          <div key={i} className="meld" aria-label={m.type}>
-            {ordered.map((t) => (
-              <Tile key={t.id} tile={t} size={size} solid={solid} sideways={t.id === called.id} />
-            ))}
-          </div>
-        )
-      })}
+      {melds.map((m, i) => (
+        <div key={i} className="meld" aria-label={m.type === 'ankan' ? '暗槓' : m.type}>
+          {meldRow(m, owner).map((t, j) => (
+            <Tile key={j} tile={t.tile} size={size} solid={solid} sideways={t.sideways} />
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

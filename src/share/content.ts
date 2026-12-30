@@ -2,7 +2,7 @@
  * シェアする内容と、X の投稿文
  */
 import type { Rank } from '../engine/coach/rank'
-import type { Action } from '../engine/game/types'
+import type { Action, Seat } from '../engine/game/types'
 import type { PlayerView } from '../engine/game/view'
 import type { DecisionType } from '../engine/evaluator/types'
 import { SITE_URL } from '../site/config'
@@ -16,9 +16,12 @@ export type ShareContent =
       length: 'tonpuu' | 'hanchan'
       /** 1〜4 */
       place: number
-      points: number
+      /** 最後の卓（自分の席からの見え方） */
+      view: PlayerView
+      /** 4人の最終の持ち点（席順）と、順位順に並べた席 */
+      points: readonly number[]
+      order: readonly Seat[]
       decisions: number
-      average: number
       /** 90点以上の判断の数 */
       great: number
       /** 段位の名前（記録を読めなかったときは null） */
@@ -42,8 +45,8 @@ export function shareText(c: ShareContent): string {
   switch (c.kind) {
     case 'result':
       return [
-        `${lengthName(c.length)}を打って、${c.decisions}回の判断の平均は${c.average.toFixed(1)}点でした！`,
-        `結果は${c.place}位${c.rank ? `、段位は${c.rank}` : ''}。`,
+        `${lengthName(c.length)}を打って、${c.points[0].toLocaleString()}点の${c.place}位でした！`,
+        `${c.decisions}回の判断のうち、好判断は${c.great}回${c.rank ? `。段位は${c.rank}` : ''}。`,
         TAG,
       ].join('\n')
     case 'challenge':

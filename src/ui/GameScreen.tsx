@@ -161,6 +161,7 @@ export function GameScreen({
           evals={evals}
           quizLog={quizLog}
           length={length}
+          view={view}
           earlierPoints={earlierPoints}
           onRestart={onRestart}
           onTitle={onQuit}

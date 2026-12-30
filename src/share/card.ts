@@ -1,45 +1,32 @@
 /**
  * シェア用の画像（1200×675 の PNG）を端末の中で描く。どこにも送らない。
  *
- * チャレンジの画像には、その場面で自分の席から見えていた情報だけを載せる（最善の答えと、ほかの人の手牌は出さない）。
+ * 結果とチャレンジは「右に対局画面、左に点数」。卓と手牌は table.ts が描く。
+ * 載せるのは、自分の席から見えていた情報だけ（最善の答えと、ほかの人の手牌は出さない）。
  */
-import type { CalledMeld, RiverTile, Seat } from '../engine/game/types'
-import type { PlayerView } from '../engine/game/view'
-import { rankOf, suitOf, type PhysicalTile } from '../engine/rules/tile'
-import { roundLabel, scoreGrade, SEAT_NAMES, seatWind, tileLabel } from '../ui/labels'
+import { scoreGrade, roundLabel, SEAT_NAMES, tileLabel } from '../ui/labels'
 import { challengeQuestion, choiceName, lengthName, type ShareContent } from './content'
+import { drawHand, drawTable, FONT, loadTiles, type TileImages } from './table'
 
-export const CARD_W = 1200
-export const CARD_H = 675
+const CARD_W = 1200
+const CARD_H = 675
+/** 拡大されても牌が読めるよう、縦横2倍の細かさで描く */
+const DENSITY = 2
 
-const FONT = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif'
 const INK = '#20251f'
 const MUTED = '#68736b'
 const YELLOW = '#f5c842'
 const BG = '#f5f6f3'
 const LINE = '#e2e5df'
 const TONES = { great: '#2e7d4f', good: '#4f7a28', fair: '#a35200', poor: '#c2412d' } as const
-/** 牌画像（public/tiles/top/）の縦÷横 */
-const TILE_RATIO = 163 / 120
+const SITE = 'dorasill.plotduck.com'
+/** 左の点数の欄：左端と幅 */
+const LEFT = 36
+const LEFT_W = 290
 
 type Ctx = CanvasRenderingContext2D
-type Images = Map<string, HTMLImageElement>
-
-const tileKey = (t: PhysicalTile) => `${suitOf(t.kind)}${t.red ? 0 : rankOf(t.kind)}`
-const loose = (kind: number): PhysicalTile => ({ id: -1, kind, red: false })
-
-async function loadTiles(tiles: PhysicalTile[]): Promise<Images> {
-  const keys = [...new Set(tiles.map(tileKey))]
-  const loaded = await Promise.all(
-    keys.map(async (k) => {
-      const img = new Image()
-      img.src = `${import.meta.env.BASE_URL}tiles/top/${k}.png`
-      await img.decode()
-      return [k, img] as const
-    }),
-  )
-  return new Map(loaded)
-}
+type Challenge = Extract<ShareContent, { kind: 'challenge' }>
+type Result = Extract<ShareContent, { kind: 'result' }>
 
 interface TextStyle {
   size: number
@@ -63,122 +50,98 @@ function text(ctx: Ctx, s: string, x: number, y: number, { size, color = INK, bo
   return Math.min(natural, max ?? Infinity)
 }
 
-/** 牌を1枚描く。横向き（立直宣言牌・鳴いた牌）は下端をそろえる。描いた幅を返す */
-function tile(ctx: Ctx, imgs: Images, t: PhysicalTile, x: number, y: number, w: number, o: { sideways?: boolean; faded?: boolean } = {}): number {
-  const h = w * TILE_RATIO
-  const img = imgs.get(tileKey(t))!
-  ctx.save()
-  if (o.faded) ctx.globalAlpha = 0.35
-  if (o.sideways) {
-    ctx.translate(x, y + h)
-    ctx.rotate(-Math.PI / 2)
-    ctx.drawImage(img, 0, 0, w, h)
-  } else ctx.drawImage(img, x, y, w, h)
-  ctx.restore()
-  return o.sideways ? h : w
-}
-
-type Piece = { t: PhysicalTile; sideways?: boolean; faded?: boolean } | { gap: number }
-
-/** 牌の並びを、最大の幅に収まる大きさで左から描く（gap は牌の幅を1とした長さ） */
-function tileRow(ctx: Ctx, imgs: Images, pieces: Piece[], x: number, centerY: number, maxW: number, tileW: number): void {
-  const units = pieces.reduce((n, p) => n + ('gap' in p ? p.gap : (p.sideways ? TILE_RATIO : 1) + 0.04), 0)
-  const w = Math.min(tileW, maxW / Math.max(1, units))
-  let cx = x
-  for (const p of pieces) {
-    if ('gap' in p) cx += p.gap * w
-    else cx += tile(ctx, imgs, p.t, cx, centerY - (w * TILE_RATIO) / 2, w, p) + 0.04 * w
-  }
-}
-
-const riverPieces = (river: RiverTile[]): Piece[] => river.map((r) => ({ t: r.tile, sideways: r.riichi, faded: r.calledBy !== null }))
-const meldPieces = (melds: CalledMeld[], gap: number): Piece[] =>
-  melds.flatMap((m): Piece[] => [{ gap }, ...m.tiles.map((t) => ({ t }))])
-
 function frame(ctx: Ctx, title: string, right: string): void {
   ctx.fillStyle = BG
   ctx.fillRect(0, 0, CARD_W, CARD_H)
   ctx.fillStyle = YELLOW
-  ctx.fillRect(0, 0, CARD_W, 84)
-  text(ctx, title, 40, 43, { size: 38, bold: true })
-  text(ctx, right, CARD_W - 40, 43, { size: 34, bold: true, align: 'right' })
+  ctx.fillRect(0, 0, CARD_W, 72)
+  text(ctx, title, LEFT, 37, { size: 36, bold: true })
+  text(ctx, right, CARD_W - 36, 37, { size: 34, bold: true, align: 'right' })
 }
 
-function footer(ctx: Ctx): void {
-  text(ctx, '#DORASILL', CARD_W - 40, 612, { size: 32, bold: true, align: 'right' })
-  text(ctx, 'dorasill.plotduck.com', CARD_W - 40, 648, { size: 20, color: MUTED, align: 'right' })
+/** 右側に、対局画面（卓と自分の手牌）を描く */
+function screen(ctx: Ctx, imgs: TileImages, c: Challenge | Result): void {
+  const cx = 772
+  const challenge = c.kind === 'challenge'
+  drawTable(ctx, imgs, c.view, {
+    cx,
+    // 手前の縁は、対局画面と同じように手牌の後ろに隠す
+    cy: 302,
+    unit: 7,
+    points: challenge ? c.view.players.map((p) => p.points) : c.points,
+    active: challenge,
+  })
+  const chosenId = challenge && c.action.type === 'discard' ? c.action.tileId : -1
+  drawHand(ctx, imgs, c.view, { cx, bottom: CARD_H - 8, maxW: 850, chosenId })
 }
 
-function drawChallenge(ctx: Ctx, imgs: Images, c: Extract<ShareContent, { kind: 'challenge' }>): void {
-  const v: PlayerView = c.view
+/** 左の欄の下端：タグとアドレス */
+function sideFooter(ctx: Ctx): void {
+  text(ctx, '#DORASILL', LEFT, 616, { size: 30, bold: true })
+  text(ctx, SITE, LEFT, 648, { size: 19, color: MUTED })
+}
+
+function drawChallenge(ctx: Ctx, imgs: TileImages, c: Challenge): void {
+  const v = c.view
   const r = v.round
-  const me = v.players[0]
   frame(ctx, 'DORASILLチャレンジ', challengeQuestion(c.decision))
+  screen(ctx, imgs, c)
 
-  // 局の情報
-  const y0 = 118
-  let x = 40
-  x += text(ctx, roundLabel(r.wind, r.dealer, r.honba), x, y0, { size: 28, bold: true }) + 28
-  x += text(ctx, `${me.river.length + 1}巡目　残り${v.wallRemaining}枚　供託${r.kyoutaku}`, x, y0, { size: 24, color: MUTED }) + 28
-  x += text(ctx, 'ドラ表示', x, y0, { size: 24, color: MUTED }) + 10
-  for (const k of v.doraIndicators) x += tile(ctx, imgs, loose(k), x, y0 - 22, 32) + 3
+  const g = scoreGrade(c.score)
+  const w = text(ctx, `${c.score}`, LEFT, 160, { size: 120, bold: true, color: TONES[g.tone] })
+  text(ctx, '点', LEFT + w + 8, 186, { size: 44, bold: true, color: TONES[g.tone] })
+  text(ctx, g.label, LEFT, 246, { size: 28, bold: true, color: TONES[g.tone] })
+
+  text(ctx, '私の選択', LEFT, 304, { size: 20, color: MUTED })
+  text(ctx, choiceName(c), LEFT, 340, { size: 36, bold: true, max: LEFT_W })
   if (v.responseTo) {
     const s = `${SEAT_NAMES[v.responseTo.seat]}の「${tileLabel(v.responseTo.tile)}」に対して`
-    text(ctx, s, CARD_W - 40, y0, { size: 26, bold: true, align: 'right', max: CARD_W - 40 - x - 24 })
+    text(ctx, s, LEFT, 376, { size: 21, max: LEFT_W })
   }
 
-  // 4人の河と鳴き（上家・対面・下家・自分）
-  ;([3, 2, 1, 0] as Seat[]).forEach((seat, i) => {
-    const p = v.players[seat]
-    const y = 152 + i * 74
-    ctx.fillStyle = seat === 0 ? '#fdf3d2' : '#ffffff'
-    ctx.fillRect(40, y, CARD_W - 80, 68)
-    ctx.strokeStyle = LINE
-    ctx.strokeRect(40, y, CARD_W - 80, 68)
-    text(ctx, `${seatWind(seat, r.dealer)} ${seat === 0 ? '自分' : SEAT_NAMES[seat]}`, 54, y + 22, { size: 22, bold: true })
-    text(ctx, p.points.toLocaleString(), 54, y + 48, { size: 20, color: MUTED })
-    if (p.riichi) text(ctx, '立直', 204, y + 35, { size: 22, bold: true, color: TONES.poor, align: 'right' })
-    // 自分の鳴きは手牌の横に出す
-    tileRow(ctx, imgs, [...riverPieces(p.river), ...(seat === 0 ? [] : meldPieces(p.melds, 0.6))], 218, y + 34, CARD_W - 40 - 218 - 12, 42)
-  })
-
-  // 自分の手牌（ツモった牌は少し離す）と鳴き
-  const sorted = v.hand.filter((t) => t.id !== v.drawn?.id).sort((a, b) => a.kind - b.kind || Number(b.red) - Number(a.red))
-  const hand: Piece[] = sorted.map((t) => ({ t }))
-  if (v.drawn) hand.push({ gap: 0.3 }, { t: v.drawn })
-  hand.push(...meldPieces(me.melds, 0.5))
-  tileRow(ctx, imgs, hand, 40, 516, CARD_W - 80, 76)
-
-  // 自分の選択と点数
-  const g = scoreGrade(c.score)
-  const w = text(ctx, `${c.score}点`, 40, 628, { size: 56, bold: true, color: TONES[g.tone] })
-  text(ctx, '私の選択', 40 + w + 24, 610, { size: 20, color: MUTED })
-  text(ctx, choiceName(c), 40 + w + 24, 642, { size: 32, bold: true, max: 560 })
-  footer(ctx)
+  ctx.fillStyle = LINE
+  ctx.fillRect(LEFT, 404, LEFT_W, 2)
+  text(ctx, roundLabel(r.wind, r.dealer, r.honba), LEFT, 434, { size: 25, bold: true })
+  text(ctx, `${v.players[v.seat].river.length + 1}巡目`, LEFT + LEFT_W, 434, { size: 23, color: MUTED, align: 'right' })
+  let x = LEFT + text(ctx, 'ドラ表示', LEFT, 492, { size: 21, color: MUTED }) + 12
+  for (const kind of v.doraIndicators) {
+    ctx.drawImage(imgs('flat', { id: -1, kind, red: false }), x, 462, 38, 58)
+    x += 41
+  }
+  sideFooter(ctx)
 }
 
-function drawResult(ctx: Ctx, c: Extract<ShareContent, { kind: 'result' }>): void {
-  const g = scoreGrade(c.average)
+function drawResult(ctx: Ctx, imgs: TileImages, c: Result): void {
   frame(ctx, 'DORASILL', `${lengthName(c.length)}の結果`)
-  text(ctx, '判断の平均', CARD_W / 2, 150, { size: 32, color: MUTED, align: 'center' })
-  text(ctx, `${c.average.toFixed(1)}点`, CARD_W / 2, 260, { size: 150, bold: true, color: TONES[g.tone], align: 'center' })
-  text(ctx, g.label, CARD_W / 2, 368, { size: 40, bold: true, color: TONES[g.tone], align: 'center' })
-  const cells: [string, string][] = [
-    ['順位', `${c.place}位`],
-    ['持ち点', c.points.toLocaleString()],
-    ['好判断', `${c.great} / ${c.decisions}回`],
-    ...(c.rank ? [['段位', c.rank] as [string, string]] : []),
-  ]
-  const w = (CARD_W - 80) / cells.length
-  cells.forEach(([name, value], i) => {
-    const x = 40 + w * i
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(x + 6, 424, w - 12, 124)
-    text(ctx, name, x + w / 2, 456, { size: 24, color: MUTED, align: 'center' })
-    text(ctx, value, x + w / 2, 508, { size: 44, bold: true, align: 'center', max: w - 36 })
+  screen(ctx, imgs, c)
+
+  const w = text(ctx, `${c.place}`, LEFT, 156, { size: 120, bold: true })
+  text(ctx, '位', LEFT + w + 8, 182, { size: 44, bold: true })
+  text(ctx, `${c.points[0].toLocaleString()}点`, LEFT, 250, { size: 50, bold: true, max: LEFT_W })
+
+  // 4人の持ち点（順位順）
+  c.order.forEach((seat, i) => {
+    const y = 318 + i * 42
+    if (seat === 0) {
+      ctx.fillStyle = '#fdf3d2'
+      ctx.fillRect(LEFT - 8, y - 20, LEFT_W + 16, 40)
+    }
+    text(ctx, `${i + 1}`, LEFT, y, { size: 24, bold: true })
+    text(ctx, seat === 0 ? '自分' : SEAT_NAMES[seat], LEFT + 34, y, { size: 24, bold: seat === 0 })
+    text(ctx, c.points[seat].toLocaleString(), LEFT + LEFT_W, y, { size: 24, bold: true, align: 'right' })
   })
-  text(ctx, '自分で考えて打ち、AIの答え合わせを受ける麻雀トレーニング', 40, 628, { size: 24, color: MUTED })
-  footer(ctx)
+
+  ctx.fillStyle = LINE
+  ctx.fillRect(LEFT, 482, LEFT_W, 2)
+  const facts: [string, string][] = [
+    ...(c.rank ? [['段位', c.rank] as [string, string]] : []),
+    ['好判断', `${c.great} / ${c.decisions}回`],
+  ]
+  facts.forEach(([name, value], i) => {
+    text(ctx, name, LEFT, 512 + i * 38, { size: 22, color: MUTED })
+    text(ctx, value, LEFT + LEFT_W, 512 + i * 38, { size: 26, bold: true, align: 'right' })
+  })
+  sideFooter(ctx)
 }
 
 function drawRank(ctx: Ctx, c: Extract<ShareContent, { kind: 'rank' }>): void {
@@ -194,26 +157,24 @@ function drawRank(ctx: Ctx, c: Extract<ShareContent, { kind: 'rank' }>): void {
   const next = c.rank.next
   text(ctx, next ? `${next.name}まで あと${next.remaining.toLocaleString()}pt` : '最高段位', CARD_W / 2, 546, { size: 26, color: MUTED, align: 'center' })
   text(ctx, 'よい判断で打ち切るほど、早く上がる', 40, 628, { size: 24, color: MUTED })
-  footer(ctx)
+  text(ctx, '#DORASILL', CARD_W - 40, 612, { size: 32, bold: true, align: 'right' })
+  text(ctx, SITE, CARD_W - 40, 648, { size: 20, color: MUTED, align: 'right' })
 }
 
 /** シェア用の画像を作る */
 export async function drawCard(c: ShareContent): Promise<Blob> {
   const canvas = document.createElement('canvas')
-  canvas.width = CARD_W
-  canvas.height = CARD_H
+  canvas.width = CARD_W * DENSITY
+  canvas.height = CARD_H * DENSITY
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('この端末では画像を作れません')
-  if (c.kind === 'challenge') {
-    const v = c.view
-    const tiles = [
-      ...v.hand,
-      ...v.doraIndicators.map(loose),
-      ...v.players.flatMap((p) => [...p.river.map((r) => r.tile), ...p.melds.flatMap((m) => m.tiles)]),
-    ]
-    drawChallenge(ctx, await loadTiles(tiles), c)
-  } else if (c.kind === 'result') drawResult(ctx, c)
-  else drawRank(ctx, c)
+  ctx.scale(DENSITY, DENSITY)
+  if (c.kind === 'rank') drawRank(ctx, c)
+  else {
+    const imgs = await loadTiles(c.view)
+    if (c.kind === 'challenge') drawChallenge(ctx, imgs, c)
+    else drawResult(ctx, imgs, c)
+  }
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('画像を作れませんでした'))), 'image/png'),
   )

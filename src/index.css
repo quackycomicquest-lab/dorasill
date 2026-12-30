@@ -1180,7 +1180,8 @@ html.phone-land .modal__card.share {
   top: calc(50% + 16.8cqw);
   left: 50%;
   transform: translateX(-50%);
-  width: calc(6 * var(--river-tw) + 5 * 0.2cqw + 1.6cqw);
+  /* 立直宣言牌は横向きで約1.8cqw 広いので、その段も6枚が並ぶ幅にする */
+  width: calc(6 * var(--river-tw) + 5 * 0.2cqw + 2cqw);
   display: flex;
   flex-wrap: wrap;
   gap: 0.2cqw;

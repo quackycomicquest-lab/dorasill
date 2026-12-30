@@ -17,6 +17,7 @@ import {
 } from '../engine/coach/scoreQuiz'
 import { gamePoints, promotion, rankOfPoints, type Rank } from '../engine/coach/rank'
 import type { GameResult, RoundInfo, RoundResult, WinRecord } from '../engine/game/types'
+import type { PlayerView } from '../engine/game/view'
 import type { TileKind } from '../engine/rules/tile'
 import type { QuizRecord } from '../storage/db'
 import type { ShareContent } from '../share/content'
@@ -446,6 +447,7 @@ export function GameResultModal({
   evals,
   quizLog,
   length,
+  view,
   earlierPoints,
   onRestart,
   onTitle,
@@ -455,6 +457,8 @@ export function GameResultModal({
   evals: EvalEntry[]
   quizLog: QuizRecord[]
   length: 'tonpuu' | 'hanchan'
+  /** 最後の卓（シェア用の画像に使う） */
+  view: PlayerView
   /** この対局より前の段位ポイントの合計（以前の記録を読めなければ null。段位を出さない） */
   earlierPoints: number | null
   onRestart: () => void
@@ -503,9 +507,10 @@ export function GameResultModal({
                     kind: 'result',
                     length,
                     place: result.ranks[0] + 1,
-                    points: result.finalPoints[0],
+                    view,
+                    points: result.finalPoints,
+                    order: order.map((p) => p.seat),
                     decisions: scored.length,
-                    average: avg,
                     great: scored.filter((e) => e.evaluation!.score! >= 90).length,
                     rank: rank?.name ?? null,
                   })
