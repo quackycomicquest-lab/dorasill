@@ -34,7 +34,10 @@ describe('読み物のページ', () => {
     const applying = { ...filled, adsense: { client: filled.adsense.client, slots: { history: null, article: null } } }
     const privacy = fillSiteParts(read('privacy.html'), applying)
     expect(privacy).toContain('content="ca-pub-1234567890123456"')
-    expect(privacy).toContain('Google AdSense を使っています')
+    // 広告がまだ出ていないうちに「使っています」と書かない
+    expect(privacy).toContain('まだ広告は出していません')
+    expect(privacy).toContain('Cookie を使って')
+    expect(fillSiteParts(read('privacy.html'), filled)).toContain('Google AdSense を使っています')
     expect(fillSiteParts(read('guide.html'), applying)).not.toContain('googlesyndication')
     expect(siteFiles(applying)['ads.txt']).toBe('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n')
   })

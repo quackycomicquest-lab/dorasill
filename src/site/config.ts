@@ -17,7 +17,7 @@ export const CONTACT = {
 
 export const ADSENSE = {
   /** AdSense のサイト運営者 ID（'ca-pub-' ＋ 数字16桁）。入れると所有確認のタグ・ads.txt・プライバシーポリシーの広告の項が出る */
-  client: null as string | null,
+  client: 'ca-pub-7506047778478680' as string | null,
   /** 広告ユニットの番号。審査に通ってから入れる。入れた場所にだけ広告が出る */
   slots: {
     /** アプリの対局履歴の一覧の下 */

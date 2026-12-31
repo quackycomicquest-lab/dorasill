@@ -51,7 +51,7 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
       : '<p>お問い合わせ先は準備中です。</p>',
     operator: site.contact.operator ? `<p>運営：${escape(site.contact.operator)}</p>` : '',
     'privacy-ads': client
-      ? `<p>このサイトでは、広告の配信に Google AdSense を使っています。</p>
+      ? `<p>${slots.article || slots.history ? 'このサイトでは、広告の配信に Google AdSense を使っています。' : 'このサイトでは、広告の配信に Google AdSense を使う予定です。今は準備中で、まだ広告は出していません。広告を始めた後の取り扱いは次のとおりです。'}</p>
         <ul>
           <li>Google などの第三者の広告配信事業者は、Cookie を使って、利用者がこのサイトやほかのサイトを過去に見た情報にもとづいて広告を配信します。</li>
           <li>Google は広告の Cookie を使うことで、利用者がこのサイトやほかのサイトを見た情報にもとづいて、Google とそのパートナーが適切な広告を出せるようにしています。</li>
