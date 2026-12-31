@@ -15,7 +15,7 @@ import {
   type ScoreCell,
   type ScoreTable,
 } from '../engine/coach/scoreQuiz'
-import { gamePoints, promotion, rankOfPoints, type Rank } from '../engine/coach/rank'
+import { gamePoints, promotion, rankOfPoints, type Career, type Rank } from '../engine/coach/rank'
 import type { GameResult, RoundInfo, RoundResult, WinRecord } from '../engine/game/types'
 import type { PlayerView } from '../engine/game/view'
 import type { TileKind } from '../engine/rules/tile'
@@ -448,7 +448,7 @@ export function GameResultModal({
   quizLog,
   length,
   view,
-  earlierPoints,
+  earlier,
   onRestart,
   onTitle,
 }: {
@@ -459,8 +459,8 @@ export function GameResultModal({
   length: 'tonpuu' | 'hanchan'
   /** 最後の卓（シェア用の画像に使う） */
   view: PlayerView
-  /** この対局より前の段位ポイントの合計（以前の記録を読めなければ null。段位を出さない） */
-  earlierPoints: number | null
+  /** この対局より前の積み重ね（以前の記録を読めなければ null。段位を出さない） */
+  earlier: Career | null
   onRestart: () => void
   onTitle: () => void
 }) {
@@ -471,7 +471,7 @@ export function GameResultModal({
   const avg = scored.length ? scored.reduce((n, e) => n + e.evaluation!.score!, 0) / scored.length : null
   // 段位。平均点で決まるので、最後の打牌まで評価がそろってから出す
   const pending = evals.some((e) => !e.evaluation && !e.error)
-  const rankBefore = earlierPoints === null || pending ? null : rankOfPoints(earlierPoints)
+  const rankBefore = earlier === null || pending ? null : rankOfPoints(earlier.points)
   const rank = rankBefore && rankOfPoints(rankBefore.points + gamePoints({ evaluated: scored.length, averageScore: avg }))
   const promoted = rank && rankBefore ? promotion(rankBefore, rank) : null
   const totalLoss = scored.reduce((n, e) => n + (e.evaluation!.loss ?? 0), 0)
@@ -493,8 +493,8 @@ export function GameResultModal({
             ))}
           </ol>
           <div className="modal__buttons result-share">
-            {rank && promoted && (
-              <button type="button" className="btn btn--plain" onClick={() => setShare({ kind: 'rank', rank, promoted })}>
+            {rank && promoted && earlier && (
+              <button type="button" className="btn btn--plain" onClick={() => setShare({ kind: 'rank', rank, promoted, games: earlier.games + 1 })}>
                 {promoted}をシェア
               </button>
             )}
@@ -550,7 +550,7 @@ export function GameResultModal({
             </div>
           )}
           {rank && rankBefore && <RankLine rank={rank} before={rankBefore} />}
-          {pending && earlierPoints !== null && <p className="rank-line">段位ポイントを計算しています…</p>}
+          {pending && earlier !== null && <p className="rank-line">段位ポイントを計算しています…</p>}
           <div className="modal__buttons">
             <button type="button" className="btn btn--plain" onClick={onTitle}>
               タイトルへ

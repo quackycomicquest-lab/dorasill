@@ -147,8 +147,9 @@ function drawResult(ctx: Ctx, imgs: TileImages, c: Result): void {
 
 function drawRank(ctx: Ctx, c: Extract<ShareContent, { kind: 'rank' }>): void {
   frame(ctx, 'DORASILL', c.promoted ? `${c.promoted}しました` : '今の段位')
-  text(ctx, c.rank.name, CARD_W / 2, 256, { size: 230, bold: true, align: 'center' })
-  text(ctx, `段位ポイント ${c.rank.points.toLocaleString()}pt`, CARD_W / 2, 420, { size: 40, bold: true, align: 'center' })
+  text(ctx, c.rank.name, CARD_W / 2, 240, { size: 220, bold: true, align: 'center' })
+  const points = `段位ポイント ${c.rank.points.toLocaleString()}pt`
+  text(ctx, c.games ? `${c.games.toLocaleString()}対局で達成` : points, CARD_W / 2, 406, { size: 52, bold: true, align: 'center' })
   // 次の段位までの進み具合
   const [x, y, w, h] = [240, 464, 720, 18]
   ctx.fillStyle = LINE
@@ -156,7 +157,8 @@ function drawRank(ctx: Ctx, c: Extract<ShareContent, { kind: 'rank' }>): void {
   ctx.fillStyle = YELLOW
   ctx.fillRect(x, y, w * c.rank.progress, h)
   const next = c.rank.next
-  text(ctx, next ? `${next.name}まで あと${next.remaining.toLocaleString()}pt` : '最高段位', CARD_W / 2, 510, { size: 26, color: MUTED, align: 'center' })
+  const goal = next ? `${next.name}まで あと${next.remaining.toLocaleString()}pt` : '最高段位'
+  text(ctx, c.games ? `${points}　${goal}` : goal, CARD_W / 2, 510, { size: 26, color: MUTED, align: 'center' })
   text(ctx, 'よい判断で打ち切るほど、早く上がる', 40, 592, { size: 24, color: MUTED })
   text(ctx, '#DORASILL', CARD_W - 40, 574, { size: 32, bold: true, align: 'right' })
   text(ctx, SITE, CARD_W - 40, 606, { size: 20, color: MUTED, align: 'right' })

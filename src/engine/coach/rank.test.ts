@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gamePoints, pointsOfGames, promotion, rankOfPoints } from './rank'
+import { careerOf, gamePoints, promotion, rankOfPoints } from './rank'
 
 /** 東南戦1回分（約140判断）を、平均 average 点で n 回打ったときの段位 */
 const after = (n: number, average: number) => rankOfPoints(n * gamePoints({ evaluated: 140, averageScore: average })).name
@@ -54,8 +54,17 @@ describe('段位', () => {
   })
   it('終局した対局だけを数える', () => {
     const g = (finishedAt: string | null, evaluated: number, averageScore: number | null) => ({ finishedAt, summary: { evaluated, averageScore } })
-    expect(pointsOfGames([g('2027-01-01', 100, 95), g('2027-01-02', 0, null), g(null, 100, 95)])).toBe(1000)
-    expect(pointsOfGames([])).toBe(0)
+    expect(careerOf([g('2027-01-01', 100, 95), g('2027-01-02', 0, null), g(null, 100, 95)])).toEqual({ points: 1000, games: 1, reachedIn: 1 })
+    expect(careerOf([])).toEqual({ points: 0, games: 0, reachedIn: 0 })
+  })
+  it('何対局目で今の段位に上がったかを、記録の並び順によらず打った順で数える', () => {
+    const g = (day: number, evaluated: number) => ({ finishedAt: `2027-01-0${day}`, summary: { evaluated, averageScore: 95 } })
+    // 1局目 100pt（9級）→ 2局目 400pt（7級）→ 3局目 500pt（7級のまま）
+    const games = [g(3, 10), g(1, 10), g(2, 30)]
+    expect(careerOf(games)).toEqual({ points: 500, games: 3, reachedIn: 2 })
+    expect(careerOf([...games].reverse())).toEqual(careerOf(games))
+    // まだ10級のまま
+    expect(careerOf([g(1, 1)])).toEqual({ points: 10, games: 1, reachedIn: 0 })
   })
   it('級の間は昇級、段に入れば昇段、同じなら何もなし', () => {
     const at = rankOfPoints

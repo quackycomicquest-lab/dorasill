@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAiBot } from '../engine/ai/player'
 import { DEFAULT_OPPONENT_IDS, makeOpponents, randomOpponents, type AiProfile, type PersonalityId } from '../engine/ai/profile'
 import { haipaiOf, type HaipaiScore } from '../engine/coach/haipai'
-import { pointsOfGames } from '../engine/coach/rank'
+import { careerOf, type Career } from '../engine/coach/rank'
 import type { Evaluation } from '../engine/evaluator/types'
 import { MahjongGame } from '../engine/game/game'
 import type { Action, Seat } from '../engine/game/types'
@@ -115,12 +115,12 @@ export function useGame(prefs: GameSettings) {
   if (fatal) throw fatal
   /** この対局の点数計算テストの結果 */
   const [quizLog, setQuizLog] = useState<QuizRecord[]>([])
-  /** この対局より前の、段位ポイントの合計（段位の計算に使う。どの対局のものかを添える）。記録を読めなければ null のまま */
-  const [earlier, setEarlier] = useState<{ gameId: string; points: number } | null>(null)
+  /** この対局より前の積み重ね（段位の計算に使う。どの対局のものかを添える）。記録を読めなければ null のまま */
+  const [loaded, setLoaded] = useState<{ gameId: string; career: Career } | null>(null)
   const loadEarlier = useCallback((gameId: string) => {
     listGames().then(
-      (games) => setEarlier({ gameId, points: pointsOfGames(games.filter((g) => g.id !== gameId)) }),
-      () => setEarlier(null),
+      (games) => setLoaded({ gameId, career: careerOf(games.filter((g) => g.id !== gameId)) }),
+      () => setLoaded(null),
     )
   }, [])
   /** 対局を保存した回数。タイトルの段位は、終局と最後の評価が保存されてから数え直す */
@@ -314,9 +314,9 @@ export function useGame(prefs: GameSettings) {
 
   const view = game ? getPlayerView(game, HUMAN) : null
   const quizEnabled = prefs.scoreQuiz !== false
-  const earlierPoints = earlier && earlier.gameId === session?.id ? earlier.points : null
+  const earlier = loaded && loaded.gameId === session?.id ? loaded.career : null
   const length = session?.settings.length ?? prefs.length
-  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled, earlierPoints, length, saves }
+  return { game, version, view, players, evals, saveError, start, resume, act, quizLog, recordQuiz, quizEnabled, earlier, length, saves }
 }
 
 /** 保存用の対局レコードを作る */

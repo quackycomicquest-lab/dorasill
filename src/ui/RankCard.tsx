@@ -1,15 +1,16 @@
 /** 段位と、次の段位までの進み具合 */
 import { useState } from 'react'
-import type { Rank } from '../engine/coach/rank'
+import { rankOfPoints, type Career } from '../engine/coach/rank'
 import { ShareDialog } from './ShareDialog'
 import type { ShareContent } from '../share/content'
 
 /** タイトル：今の段位。押すとシェアできる */
-export function RankCard({ rank }: { rank: Rank }) {
+export function RankCard({ career }: { career: Career }) {
+  const rank = rankOfPoints(career.points)
   const [share, setShare] = useState<ShareContent | null>(null)
   return (
     <>
-      <button type="button" className="rank-card" onClick={() => setShare({ kind: 'rank', rank, promoted: null })}>
+      <button type="button" className="rank-card" onClick={() => setShare({ kind: 'rank', rank, promoted: null, games: career.reachedIn })}>
         <b className="rank-card__name">{rank.name}</b>
         <span className="rank-card__body">
           <span className="rank-card__next">

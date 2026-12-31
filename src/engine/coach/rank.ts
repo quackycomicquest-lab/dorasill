@@ -76,14 +76,35 @@ export function rankOfPoints(total: number): Rank {
   }
 }
 
+/** これまでの対局の積み重ね */
+export interface Career {
+  /** 段位ポイントの合計 */
+  points: number
+  /** 段位ポイントが入った対局の数 */
+  games: number
+  /** そのうち何対局目で今の段位に上がったか（10級のままなら 0） */
+  reachedIn: number
+}
+
 /**
- * これまでの対局の段位ポイントの合計。終局していない対局は数えない
+ * 対局の記録から数える。終局していない対局は数えない
  * （途中の平均点で数えると、その後に平均が下がったとき、上がった段位が元に戻ってしまう）
  */
-export function pointsOfGames(
+export function careerOf(
   games: readonly { finishedAt: string | null; summary: { evaluated: number; averageScore: number | null } }[],
-): number {
-  return games.reduce((n, g) => n + (g.finishedAt === null ? 0 : gamePoints(g.summary)), 0)
+): Career {
+  const career: Career = { points: 0, games: 0, reachedIn: 0 }
+  // 記録の並び順によらず、打ち終えた順に足す
+  const finished = games.filter((g) => g.finishedAt !== null).sort((a, b) => (a.finishedAt! < b.finishedAt! ? -1 : 1))
+  for (const g of finished) {
+    const gained = gamePoints(g.summary)
+    if (gained === 0) continue
+    const before = rankOfPoints(career.points).index
+    career.points += gained
+    career.games++
+    if (rankOfPoints(career.points).index > before) career.reachedIn = career.games
+  }
+  return career
 }
 
 /** before から after で上がったか。上がっていれば呼び方（級の間は「昇級」、段に入れば「昇段」） */

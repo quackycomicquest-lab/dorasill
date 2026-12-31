@@ -28,7 +28,8 @@ export type ShareContent =
       rank: string | null
     }
   | { kind: 'challenge'; view: PlayerView; action: Action; label: string; decision: DecisionType; score: number }
-  | { kind: 'rank'; rank: Rank; promoted: '昇級' | '昇段' | null }
+  /** games はその段位に上がるまでに打った対局の数（10級のままなら 0） */
+  | { kind: 'rank'; rank: Rank; promoted: '昇級' | '昇段' | null; games: number }
 
 const TAG = '#DORASILL'
 
@@ -53,7 +54,7 @@ export function shareText(c: ShareContent): string {
       return [`DORASILLチャレンジ！`, `私は「${choiceName(c)}」で${c.score}点。${challengeQuestion(c.decision)}`, `${TAG} #DORASILLチャレンジ`].join('\n')
     case 'rank':
       return [
-        c.promoted ? `DORASILLで${c.rank.name}に${c.promoted}しました！` : `DORASILLで${c.rank.name}です。`,
+        c.promoted ? `DORASILL ${c.rank.name}を、${c.games.toLocaleString()}対局で達成しました！` : `DORASILLで${c.rank.name}です。${c.games ? `${c.games.toLocaleString()}対局で達成しました。` : ''}`,
         `段位ポイントは${c.rank.next ? `${c.rank.points.toLocaleString()}pt、${c.rank.next.name}まであと${c.rank.next.remaining.toLocaleString()}pt` : `${c.rank.points.toLocaleString()}pt`}。`,
         TAG,
       ].join('\n')

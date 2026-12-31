@@ -42,7 +42,7 @@ export function GameScreen({
   onRestart: () => void
   onQuit: () => void
 }) {
-  const { game, view, players, evals, act, saveError, quizEnabled, recordQuiz, quizLog, earlierPoints, length } = handle
+  const { game, view, players, evals, act, saveError, quizEnabled, recordQuiz, quizLog, earlier, length } = handle
   // 縦長の画面の下部パネル：開いた場面（uiKey）の間だけ開く。自分が判断する場面になったら自動で閉じて手牌を見せる
   // （iPhone の横画面では右の列に常に出し、畳むかどうかは設定に保存する）
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
@@ -162,7 +162,7 @@ export function GameScreen({
           quizLog={quizLog}
           length={length}
           view={view}
-          earlierPoints={earlierPoints}
+          earlier={earlier}
           onRestart={onRestart}
           onTitle={onQuit}
         />

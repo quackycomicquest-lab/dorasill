@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { pointsOfGames, rankOfPoints, type Rank } from './engine/coach/rank'
+import { careerOf, type Career } from './engine/coach/rank'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/limit'
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
@@ -44,7 +44,7 @@ export default function App() {
   // 今日あと何回始められるか（無制限版なら null、数え終わるまで undefined）
   const [remaining, setRemaining] = useState<number | null | undefined>(undefined)
   // 段位（まだ1つも評価がない・記録を読めないときは null）
-  const [rank, setRank] = useState<Rank | null>(null)
+  const [career, setCareer] = useState<Career | null>(null)
   const [limitOpen, setLimitOpen] = useState(false)
 
   // タイトルに戻るたびに「続きから」の対象を探す
@@ -63,11 +63,11 @@ export default function App() {
       (games) => {
         setRemaining(remainingToday(games, new Date(), unlimited))
         // 1回でも打ち始めた人には、まだ終局していなくても10級から見せる
-        setRank(games.length > 0 ? rankOfPoints(pointsOfGames(games)) : null)
+        setCareer(games.length > 0 ? careerOf(games) : null)
       },
       () => {
         setRemaining(unlimited ? null : undefined)
-        setRank(null)
+        setCareer(null)
       },
     )
   }, [screen, unlimited, handle.saves])
@@ -181,8 +181,8 @@ export default function App() {
           </h1>
           <p className="title__tagline">Think. Play. Improve.</p>
           {/* 打ったことのある人には、説明の代わりに段位を出す */}
-          {rank ? (
-            <RankCard rank={rank} />
+          {career ? (
+            <RankCard career={career} />
           ) : (
             <p className="title__lead">自分で考えて打ち、打牌のあとにAIの答え合わせを受ける麻雀トレーニング。</p>
           )}
