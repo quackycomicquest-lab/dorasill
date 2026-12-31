@@ -60,6 +60,9 @@ export function shareText(c: ShareContent): string {
   }
 }
 
+/** スマホの共有メニューに、画像と一緒に渡す文 */
+export const sheetText = (c: ShareContent) => `${shareText(c)}\n${SITE_URL}`
+
 /** X の投稿画面を、文とアドレスを入れた状態で開くアドレス。page は画像つきページ（あれば X が投稿に画像を出す） */
 export function postUrl(c: ShareContent, page: string | null): string {
   return `https://x.com/intent/tweet?${new URLSearchParams({ text: `${shareText(c)}\n`, url: page ?? SITE_URL })}`

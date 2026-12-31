@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rankOfPoints } from '../engine/coach/rank'
 import { makeView } from '../engine/testing/makeView'
-import { choiceName, postUrl, shareText, type ShareContent } from './content'
+import { choiceName, postUrl, shareText, sheetText, type ShareContent } from './content'
 
 const view = makeView({ hand: '123m456p789s24s99m1z' })
 const action = view.legalActions[0]
@@ -23,6 +23,8 @@ describe('シェアの投稿文', () => {
       // タグの直後に日本語が続くと、別のタグとして扱われる
       expect(t).toMatch(/#DORASILL(\s|$)/)
       expect(weight(t)).toBeLessThanOrEqual(280)
+      // 共有メニューに渡す文は、アドレスがタグにくっつかないよう改行で分ける
+      expect(sheetText(c)).toBe(`${t}\nhttps://dorasill.plotduck.com/`)
     }
   })
   it('チャレンジには、自分の選択と点数を入れ、最善の答えは入れない', () => {

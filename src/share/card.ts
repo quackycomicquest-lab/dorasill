@@ -162,8 +162,8 @@ function drawRank(ctx: Ctx, c: Extract<ShareContent, { kind: 'rank' }>): void {
   text(ctx, SITE, CARD_W - 40, 606, { size: 20, color: MUTED, align: 'right' })
 }
 
-/** シェア用の画像を作る。png は見せる・保存する用（2倍の細かさ）、jpeg は預ける用（base64） */
-export async function drawCard(c: ShareContent): Promise<{ png: Blob; jpeg: string | null }> {
+/** シェア用の画像を作る。png は見せる・送る・保存する用（2倍の細かさ）、jpeg は預ける用（base64。預けるときだけ作る） */
+export async function drawCard(c: ShareContent): Promise<{ png: Blob; jpeg: () => string | null }> {
   const canvas = document.createElement('canvas')
   canvas.width = CARD_W * DENSITY
   canvas.height = CARD_H * DENSITY
@@ -179,5 +179,5 @@ export async function drawCard(c: ShareContent): Promise<{ png: Blob; jpeg: stri
   const png = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('画像を作れませんでした'))), 'image/png'),
   )
-  return { png, jpeg: toUpload(canvas) }
+  return { png, jpeg: () => toUpload(canvas) }
 }
