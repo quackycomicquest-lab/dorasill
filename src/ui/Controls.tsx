@@ -93,6 +93,8 @@ export function Controls({ view, players, activeSeat, onAct }: Props) {
         }
         return
       }
+      // シェアや「対局をやめる」の確認が出ている間は、後ろの牌を動かさない
+      if (document.querySelector('[aria-modal="true"]')) return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         if (order.length === 0) return
         e.preventDefault()

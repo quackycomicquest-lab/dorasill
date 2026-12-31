@@ -46,6 +46,8 @@ export function GameScreen({
   // 縦長の画面の下部パネル：開いた場面（uiKey）の間だけ開く。自分が判断する場面になったら自動で閉じて手牌を見せる
   // （iPhone の横画面では右の列に常に出し、畳むかどうかは設定に保存する）
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  /** 「終了」の確認を出しているか（window.confirm は、iOS 版だとボタンが英語になる） */
+  const [quitting, setQuitting] = useState(false)
   if (!game || !view) return null
   const ph = game.phase
   const activeSeat = ph.type === 'turn' ? ph.seat : ph.type === 'response' ? ph.actor : null
@@ -112,9 +114,7 @@ export function GameScreen({
         <button
           type="button"
           className="btn btn--ghost"
-          onClick={() => {
-            if (window.confirm('対局をやめてタイトルに戻りますか？')) onQuit()
-          }}
+          onClick={() => setQuitting(true)}
         >
           終了
         </button>
@@ -140,6 +140,22 @@ export function GameScreen({
         />
       </aside>
 
+      {quitting && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="対局をやめる">
+          <div className="modal__card modal__card--small limit">
+            <p className="modal__message">対局をやめてタイトルに戻りますか？</p>
+            {!saveError && <p>ここまでの対局は保存されています。タイトルの「続きから」で再開できます。</p>}
+            <div className="modal__buttons">
+              <button type="button" className="btn btn--plain" autoFocus onClick={() => setQuitting(false)}>
+                対局を続ける
+              </button>
+              <button type="button" className="btn btn--riichi" onClick={onQuit}>
+                タイトルに戻る
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {ph.type === 'roundEnd' && (
         <RoundResultModal
           key={view.roundIndex}

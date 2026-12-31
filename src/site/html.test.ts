@@ -25,6 +25,16 @@ describe('読み物のページ', () => {
     }
   })
 
+  it('iOS 版：AdSense・計測・ブラウザ向けの案内・ほかの機種の名前（App Store の規約 2.3.10）を出さず、版の印も残さない', () => {
+    for (const p of PAGES) {
+      const html = fillSiteParts(read(p.file), filled, 'ios')
+      expect(html).not.toMatch(/<!--\/?(web|ios)-->|adsense|adsbygoogle|GitHub Pages|利用者数の計測|ホーム画面に追加する|パソコンなど、共有|Android/i)
+      expect(fillSiteParts(read(p.file), filled)).not.toMatch(/<!--\/?(web|ios)-->|このアプリの中だけに/)
+    }
+    expect(fillSiteParts(read('privacy.html'), filled, 'ios')).toContain('このアプリの中だけに保存します')
+    expect(fillSiteParts(read('privacy.html'), filled)).toContain('利用者数の計測')
+  })
+
   it('広告の設定が空なら、広告のタグも ads.txt も出さない', () => {
     for (const p of PAGES) expect(fillSiteParts(read(p.file), none)).not.toMatch(/googlesyndication|google-adsense-account|adsbygoogle/)
     expect(siteFiles(none)['ads.txt']).toBeUndefined()

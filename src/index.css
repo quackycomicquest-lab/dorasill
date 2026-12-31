@@ -653,6 +653,27 @@ html.phone-land .modal__card.share {
   margin: 0 0 8px;
   line-height: 1.6;
 }
+.modal__buttons a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.records li {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
 .purchase {
   display: flex;
   flex-direction: column;
@@ -3009,6 +3030,10 @@ html.phone-land .haipai-line p {
 /* 結果・点数計算テスト：高さが足りないので詰める */
 html.phone-land .modal {
   padding: 6px calc(var(--safe-r) + 8px) 6px calc(var(--safe-l) + 8px);
+}
+html.phone-land .modal__card:has(.records) {
+  gap: 6px;
+  padding: 12px 20px;
 }
 html.phone-land .result-card {
   max-height: calc(var(--app-h) - 12px);

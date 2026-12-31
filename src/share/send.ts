@@ -1,0 +1,19 @@
+/** 端末の共有メニューに、ファイルを渡す（シェアの画像・記録の書き出し） */
+import { IS_IOS_APP } from '../platform'
+
+/** スマホで、ファイルを共有メニューに渡せるか（パソコンの共有メニューには X が出ず、ファイルは普通に保存できるので使わない） */
+export const canSend = (file: File) =>
+  IS_IOS_APP || (window.matchMedia('(pointer: coarse)').matches && (navigator.canShare?.({ files: [file] }) ?? false))
+
+/** 共有メニューを開く。閉じただけなら false。押した直後に、何も待たずに呼ぶ（待つと、押した直後と見なされず断られる） */
+export function sendFile(file: File, text?: string): Promise<boolean> {
+  // IS_IOS_APP と同じ判定。ここに直接書かないと、Web 版の出力にも iOS 用のファイルが作られる
+  if (import.meta.env.MODE === 'ios') return import('./native').then((m) => m.shareNative(file, text))
+  return navigator.share(text === undefined ? { files: [file] } : { files: [file], text }).then(
+    () => true,
+    (e: unknown) => {
+      if (e instanceof DOMException && e.name === 'AbortError') return false
+      throw e
+    },
+  )
+}

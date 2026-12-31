@@ -5,7 +5,7 @@ import { join, relative } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { configDefaults } from 'vitest/config'
 import { PAGES, SITE_URL } from './src/site/config.ts'
-import { fillSiteParts, siteFiles } from './src/site/html.ts'
+import { fillSiteParts, siteFiles, type Target } from './src/site/html.ts'
 
 /**
  * オフライン対応（仕様 §10-2「オフラインでも基本的な対局機能が利用できる」）
@@ -114,22 +114,24 @@ self.addEventListener('fetch', (event) => {
 }
 
 /** 読み物のページ（pages/*.html）と index.html に共通の部品を差し込み、ads.txt・sitemap.xml・robots.txt を公開先の直下に置く */
-function sitePages(): Plugin {
+function sitePages(target: Target): Plugin {
   return {
     name: 'dorasill-site-pages',
-    transformIndexHtml: { order: 'pre', handler: (html) => fillSiteParts(html) },
+    transformIndexHtml: { order: 'pre', handler: (html) => fillSiteParts(html, undefined, target) },
     generateBundle() {
+      if (target === 'ios') return
       for (const [fileName, source] of Object.entries(siteFiles())) this.emitFile({ type: 'asset', fileName, source })
     },
   }
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ command, isPreview }) => ({
+export default defineConfig(({ command, isPreview, mode }) => ({
   // 公開先のサブパスは SITE_URL（src/site/config.ts）から決まる。開発中は '/'
-  base: command === 'build' || isPreview ? new URL(SITE_URL).pathname : '/',
-  plugins: [react(), sitePages(), serviceWorker()],
-  build: { rolldownOptions: { input: ['index.html', ...PAGES.map((p) => `pages/${p.file}`)] } },
+  // iOS 版（--mode ios）はアプリの中の直下に置く
+  base: mode === 'ios' ? '/' : command === 'build' || isPreview ? new URL(SITE_URL).pathname : '/',
+  plugins: [react(), sitePages(mode === 'ios' ? 'ios' : 'web'), mode !== 'ios' && serviceWorker()],
+  build: { outDir: mode === 'ios' ? 'dist-ios' : 'dist', rolldownOptions: { input: ['index.html', ...PAGES.map((p) => `pages/${p.file}`)] } },
   worker: { format: 'es' },
   // local-data/ は個人データと、手元に置いた他のプロジェクト（Miai の Mikiri など）。そこのテストは動かさない
   // 評価の計算を何度も回すテストは手元で3〜4秒。公開時の GitHub の機械は遅く、既定の5秒を超えて公開が止まったので延ばす

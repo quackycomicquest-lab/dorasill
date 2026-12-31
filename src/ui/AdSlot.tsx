@@ -5,6 +5,7 @@
  * 縦持ちの iPhone で画面ごと90度回しているときは出さない（広告は画面の幅を測って自分で大きさを決めるため、回した画面では崩れる）。
  */
 import { useEffect, useRef } from 'react'
+import { IS_IOS_APP } from '../platform'
 import { ADSENSE } from '../site/config'
 
 declare global {
@@ -16,7 +17,8 @@ declare global {
 export function AdSlot({ place }: { place: 'history' }) {
   const { client, slots } = ADSENSE
   const slot = slots[place]
-  if (!client || !slot || document.documentElement.classList.contains('phone-rotated')) return null
+  // AdSense はアプリの中では使えない（規約）
+  if (IS_IOS_APP || !client || !slot || document.documentElement.classList.contains('phone-rotated')) return null
   return <Unit client={client} slot={slot} />
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { careerOf, type Career } from './engine/coach/rank'
+import { IS_IOS_APP } from './platform'
 import { FREE_GAMES_PER_DAY, FREE_LIMIT_ENABLED, remainingToday } from './plan/limit'
 import { readyToSell } from './plan/seller'
 import { usePlan } from './plan/usePlan'
@@ -154,7 +155,7 @@ export default function App() {
       />
     )
   }
-  if (screen === 'legal') {
+  if (!IS_IOS_APP && screen === 'legal') {
     return <LegalScreen onBack={() => setScreen(legalFrom)} />
   }
 
@@ -234,7 +235,7 @@ export default function App() {
           )}
         </div>
       </div>
-      {limitOpen && (
+      {!IS_IOS_APP && limitOpen && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="今日の無料対局">
           <div className="modal__card modal__card--small limit">
             <p className="modal__message">今日の無料対局（{FREE_GAMES_PER_DAY}回）を使い切りました</p>

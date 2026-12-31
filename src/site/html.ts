@@ -3,6 +3,9 @@
  */
 import { ADSENSE, CONTACT, FROM_APP_KEY, PAGES, SITE_URL } from './config.ts'
 
+/** どちらの版の HTML を作るか（src/platform.ts。ここは vite.config.ts からも使うので、引数で受け取る） */
+export type Target = 'web' | 'ios'
+
 type Site = { url: string; contact: typeof CONTACT; adsense: typeof ADSENSE }
 const SITE: Site = { url: SITE_URL, contact: CONTACT, adsense: ADSENSE }
 
@@ -11,8 +14,13 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 const AD_SCRIPT = (client: string) =>
   `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}" crossorigin="anonymous"></script>`
 
-/** HTML の中の <!--site:名前--> を部品に、__SITE_URL__ を公開先のアドレスに置き換える */
-export function fillSiteParts(html: string, site: Site = SITE): string {
+/**
+ * HTML の中の <!--site:名前--> を部品に、__SITE_URL__ を公開先のアドレスに置き換える。
+ * <!--web-->…<!--/web--> と <!--ios-->…<!--/ios--> は、その版でだけ残す
+ */
+export function fillSiteParts(html: string, site: Site = SITE, target: Target = 'web'): string {
+  // iOS 版では AdSense を使わない
+  if (target === 'ios') site = { ...site, adsense: { client: null, slots: { history: null, article: null } } }
   const { client, slots } = site.adsense
   const nav = PAGES.map((p) => `<a href="${p.file}">${p.label}</a>`).join('\n        ')
   const ad = client && slots.article
@@ -47,7 +55,7 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
       <p>DORASILL 打牌解析エンジン</p>
     </footer>`,
     contact: site.contact.url
-      ? `<p><a href="${escape(site.contact.url)}" target="_blank" rel="noopener">${escape(site.contact.label)}</a>までお願いします。不具合は、端末の種類（iPhone・Android・パソコン）と、起きたことを書いていただけると助かります。</p>`
+      ? `<p><a href="${escape(site.contact.url)}" target="_blank" rel="noopener">${escape(site.contact.label)}</a>までお願いします。不具合は、${target === 'ios' ? 'iPhone の機種と iOS のバージョン' : '端末の種類（iPhone・Android・パソコン）'}と、起きたことを書いていただけると助かります。</p>`
       : '<p>お問い合わせ先は準備中です。</p>',
     operator: site.contact.operator ? `<p>運営：${escape(site.contact.operator)}</p>` : '',
     'privacy-ads': client
@@ -62,6 +70,7 @@ export function fillSiteParts(html: string, site: Site = SITE): string {
       : '<p>今は広告を出していません。広告を始めるときは、このページに、使う広告サービスと、取り扱う情報を書きます。</p>',
   }
   return html
+    .replace(/<!--(web|ios)-->([\s\S]*?)<!--\/\1-->/g, (_, only: string, body: string) => (only === target ? body : ''))
     .replace(/<!--site:([\w-]+)-->/g, (_, name: string) => {
       if (!(name in parts)) throw new Error(`pages の HTML に知らない部品があります：${name}`)
       return parts[name]

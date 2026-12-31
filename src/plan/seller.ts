@@ -4,6 +4,7 @@
  * ここが全部埋まるまでは、画面には「購入の受付は準備中です」と出て、購入ボタンも表記の画面も出ない
  * （表記なしで売ってしまわないように）。埋め方は docs/plan.md の「Stripe の準備」。
  */
+import { IS_IOS_APP } from '../platform'
 import { FREE_LIMIT_ENABLED } from './limit'
 
 /** 住所・電話番号・氏名を表記に載せない場合に書く文（個人の販売者は、請求があれば開示すると書いて省略できる） */
@@ -39,7 +40,8 @@ export function readyToSell(store = STORE, seller = SELLER): boolean {
 
 /** 無制限版の案内・購入コードの欄を画面に出すか。回数制限をかけておらず、売ってもいない間は、買えない物の案内になるので出さない */
 export function planVisible(limitEnabled = FREE_LIMIT_ENABLED, ready = readyToSell()): boolean {
-  return limitEnabled || ready
+  // iOS 版では出さない（購入コードで機能を開ける仕組みは App Store の規約 3.1.1 で禁止）
+  return !IS_IOS_APP && (limitEnabled || ready)
 }
 
 export const yen = (n: number) => `${n.toLocaleString()}円`

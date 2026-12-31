@@ -11,7 +11,7 @@
 - GitHub：リポジトリの Settings → Pages → Custom domain に `dorasill.plotduck.com`。GitHub に登録してから DNS を足す（逆だと、ほかの人にそのアドレスを使われるおそれがある）。DNS を消すときは、先に GitHub 側の設定も外す。
 - https：証明書は GitHub が自動で作り、自動で更新する。DNS を足す前に登録した場合など、作られないままのときは、GitHub の Custom domain を一度外して同じ値を入れ直すと始まる（2026-12-29 は約1分で発行、全部のサーバーに行き渡るまで約2分）。「Enforce HTTPS」はオン。
 - アプリ：`SITE_URL`。
-- 前のアドレス（`https://quackycomicquest-lab.github.io/dorasill/`）を開くと、新しいアドレスへ転送される。**記録はアドレスごとに別なので引き継がれない。** ホーム画面のアイコンも追加し直す。
+- 前のアドレス（`https://quackycomicquest-lab.github.io/dorasill/`）を開くと、新しいアドレスへ転送される。**記録はアドレスごとに別なので、自動では引き継がれない。** ホーム画面のアイコンも追加し直す。
 
 AdSense に登録できるのは `plotduck.com` の形だけで、`dorasill.plotduck.com` では登録できない（[AdSense ヘルプ](https://support.google.com/adsense/answer/12170421?hl=en)、2026-12-29 確認）。先に法人HPを公開する。`ads.txt` も `https://plotduck.com/ads.txt` に置く見込み（サブドメインでの扱いはヘルプに書かれておらず、申し込むときに確かめる）。
 
@@ -41,4 +41,21 @@ AdSense に登録できるのは `plotduck.com` の形だけで、`dorasill.plot
 
 ## 5. iOS（1月下旬）
 
-アプリの中では AdSense を使わず、AdMob に差し替える。PWA の記録は引き継がれない。まだ手を付けていない。
+同じコードを Capacitor で包んで、App Store 用のアプリにする。プロジェクトは `ios/`、設定は `capacitor.config.ts`。
+
+- 作り直す：`npm run build:ios`（`dist-ios/` に iOS 用の中身を作り、`ios/` に写す）。その後 Xcode で `ios/App/App.xcodeproj` を開いて動かす。
+- 版の違い：`src/platform.ts` の `IS_IOS_APP` で分ける。iOS 版では、AdSense・利用者数の計測・オフライン用の仕組み・「ホーム画面に追加」の案内・購入コードを出さない。読み物のページは `<!--web-->…<!--/web-->` と `<!--ios-->…<!--/ios-->` で書き分ける。
+- 購入コードで機能を開ける仕組みは App Store の規約（3.1.1）で禁止。iOS で有料版を出すなら、App 内課金を使う。
+- iOS 版の文には、Android などほかの機種の名前を書かない（規約 2.3.10）。`window.confirm` は使わない（ボタンが英語になる）。
+- 識別名は `com.plotduck.dorasill`。一度提出すると変えられない。
+- iPhone 専用・横画面だけ・iOS 16 以降。
+- 記録は Web 版と別。設定の「記録の移動・削除」で書き出したファイルを、iOS 版で読み込めば移せる（`docs/storage-and-pwa.md`）。
+
+残っていること
+
+- [x] シミュレータ（iPhone 17・iOS 27.3）で、対局・評価・シェア・履歴の再生・読み物・再起動後の記録を確かめる（2026-12-31）
+- [ ] 実機で、1対局を最後まで打つ・X への投稿・音・手触りを確かめる
+- [ ] 開発者登録（持ち主がやる。個人の登録では、販売元に本名が出る）
+- [x] 記録の書き出しと読み込み（2026-12-31）
+- [ ] AdMob（対局中は出さない）。入れたら、プライバシーポリシーと App Store のプライバシーの申告を書き換える
+- [ ] 説明文・スクリーンショット・年齢区分・審査メモ

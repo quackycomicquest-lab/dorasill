@@ -16,6 +16,7 @@ import type { Evaluation, EvaluationRecord } from '../engine/evaluator/types'
 import type { Action, GameResult } from '../engine/game/types'
 
 export const DB_NAME = 'mahjong-analyst'
+/** ストアや1件の形を変えたら、書き出しファイルの FORMAT（transfer.ts）も見直す */
 export const DB_VERSION = 4
 
 export interface StoredSettings {
@@ -176,14 +177,15 @@ export async function closeDb(): Promise<void> {
   dbPromise = null
 }
 
-function request<T>(req: IDBRequest<T>): Promise<T> {
+export function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
 }
 
-const STORES = ['games', 'evaluations', 'reviews', 'quizzes', 'flags'] as const
+export const STORES = ['games', 'evaluations', 'reviews', 'quizzes', 'flags'] as const
+export type StoreName = (typeof STORES)[number]
 
 /** 記録をすべて消す（設定と購入コードは localStorage にあるので残る）。1つの取引で行い、途中で失敗したら何も消えない */
 export async function clearRecords(): Promise<void> {
@@ -198,7 +200,7 @@ export async function clearRecords(): Promise<void> {
 }
 
 async function store(
-  name: (typeof STORES)[number],
+  name: StoreName,
   mode: IDBTransactionMode,
 ): Promise<IDBObjectStore> {
   const db = await openDb()

@@ -1,3 +1,5 @@
+import { IS_IOS_APP } from '../platform'
+
 /**
  * 記録を消えにくくする。
  *
@@ -21,5 +23,5 @@ export async function keepRecords(storage: StorageManager | undefined = globalTh
  * standalone は iPhone・iPad だけにある項目で、ホーム画面から開くと true になる
  */
 export function shouldSuggestHomeScreen(nav: object | undefined = globalThis.navigator): boolean {
-  return (nav as { standalone?: boolean } | undefined)?.standalone === false
+  return !IS_IOS_APP && (nav as { standalone?: boolean } | undefined)?.standalone === false
 }

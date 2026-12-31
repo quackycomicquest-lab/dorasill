@@ -1,7 +1,7 @@
 /**
  * X へのシェア。画像と文を見せてから、投稿の画面へ渡す（投稿するのは本人。アプリから勝手には投稿しない）。
  *
- * - スマホ：端末の共有メニューに、画像と文を渡す。X を選ぶと、画像の付いた投稿画面が開く。
+ * - スマホ（iOS 版も）：端末の共有メニューに、画像と文を渡す。X を選ぶと、画像の付いた投稿画面が開く。
  *   受け取ったアプリが文を捨てることがあるので、文はコピーもしておく
  * - パソコン：X の投稿画面のアドレスを開く。文とアドレスしか渡せないので、画像を受け口に預け（share/upload.ts）、
  *   画像つきページのアドレスを渡す。X がそのページを読んで、投稿に大きな画像を出す
@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { drawCard } from '../share/card'
 import { postUrl, shareText, sheetText, type ShareContent } from '../share/content'
+import { canSend, sendFile } from '../share/send'
 import { uploadCard } from '../share/upload'
 
 const TITLES: Record<ShareContent['kind'], string> = {
@@ -18,9 +19,6 @@ const TITLES: Record<ShareContent['kind'], string> = {
   challenge: 'DORASILLチャレンジ',
   rank: '段位をシェア',
 }
-
-/** スマホで、画像を共有メニューに渡せるか（パソコンの共有メニューには X が出ないので使わない） */
-const canSend = (file: File) => window.matchMedia('(pointer: coarse)').matches && (navigator.canShare?.({ files: [file] }) ?? false)
 
 export function ShareDialog({ content, onClose }: { content: ShareContent; onClose: () => void }) {
   const [image, setImage] = useState<{ file: File; url: string; send: boolean } | null>(null)
@@ -64,11 +62,9 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
   const send = (file: File) => {
     const text = sheetText(content)
     navigator.clipboard?.writeText(text).catch(() => {})
-    navigator.share(imageOnly ? { files: [file] } : { files: [file], text }).then(
-      () => setNote('文が入っていないときは、投稿欄に貼り付けてください（コピーしてあります）。'),
-      (e: unknown) => {
-        // 共有メニューを閉じただけ
-        if (e instanceof DOMException && e.name === 'AbortError') return
+    sendFile(file, imageOnly ? undefined : text).then(
+      (done) => done && setNote('文が入っていないときは、投稿欄に貼り付けてください（コピーしてあります）。'),
+      () => {
         setImageOnly(true)
         setNote('共有メニューを開けませんでした。もう一度押してください。')
       },
