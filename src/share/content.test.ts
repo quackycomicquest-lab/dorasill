@@ -37,10 +37,11 @@ describe('シェアの投稿文', () => {
   })
   it('投稿画面のアドレスに、# や改行を崩さずに渡す', () => {
     for (const c of samples) {
-      const u = new URL(postUrl(c))
+      const u = new URL(postUrl(c, null))
       expect(u.origin + u.pathname).toBe('https://x.com/intent/tweet')
       expect(u.searchParams.get('text')?.trim()).toBe(shareText(c))
       expect(u.searchParams.get('url')).toBe('https://dorasill.plotduck.com/')
+      expect(new URL(postUrl(c, 'https://share.plotduck.com/abc')).searchParams.get('url')).toBe('https://share.plotduck.com/abc')
     }
   })
 })

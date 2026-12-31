@@ -23,5 +23,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "tools/usage/worker.ts", "tools/usage/worker.test.ts", "tools/usage/summary.ts", "tools/usage/summary.test.ts"]
+  "include": ["src", "tools/usage/worker.ts", "tools/usage/worker.test.ts", "tools/usage/summary.ts", "tools/usage/summary.test.ts", "tools/share/worker.ts", "tools/share/worker.test.ts"]
 }

@@ -1,14 +1,15 @@
 /**
  * X へのシェア。画像と文を見せてから、X の投稿画面を開く（投稿するのは本人。アプリから勝手には投稿しない）。
  *
- * ウェブから X の投稿画面へは、文とアドレスは渡せるが画像は渡せない。そこで画像をコピーしておき、投稿欄に貼り付けてもらう。
- * 端末の共有メニューなら画像を直接渡せるが、iPhone では画像と文を一緒に渡すと片方が落ちることがあるので、
- * #DORASILL が必ず入る「Xで投稿」を主な操作にする。
+ * ウェブから X の投稿画面へは、文とアドレスは渡せるが画像は渡せない。そこで画像を受け口に預け（share/upload.ts）、
+ * 画像つきページのアドレスを渡す。X がそのページを読んで、投稿に大きな画像を出す。
+ * 預けられないとき（電波がない・受け口が止まっているなど）は、画像をコピーしておき、投稿欄に貼り付けてもらう。
  */
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { drawCard } from '../share/card'
 import { postUrl, shareText, type ShareContent } from '../share/content'
+import { uploadCard } from '../share/upload'
 
 const TITLES: Record<ShareContent['kind'], string> = {
   result: '結果をシェア',
@@ -20,19 +21,30 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
   const [image, setImage] = useState<{ file: File; url: string } | null>(null)
   const [error, setError] = useState(false)
   const [note, setNote] = useState<string | null>(null)
-  const link = postUrl(content)
+  /** 画像つきページのアドレス。undefined は預けている途中、null は預けられなかった */
+  const [page, setPage] = useState<string | null | undefined>(undefined)
+  const link = postUrl(content, page ?? null)
 
   useEffect(() => {
     let url: string | null = null
     let closed = false
-    drawCard(content).then(
-      (blob) => {
-        if (closed) return
-        url = URL.createObjectURL(blob)
-        setImage({ file: new File([blob], `dorasill-${content.kind}.png`, { type: 'image/png' }), url })
-      },
-      () => setError(true),
-    )
+    drawCard(content)
+      .then(({ png, jpeg }) => {
+        if (closed) return null
+        url = URL.createObjectURL(png)
+        setImage({ file: new File([png], `dorasill-${content.kind}.png`, { type: 'image/png' }), url })
+        // 押す前に預け終えておく。押してから待つと、ブラウザが投稿画面を開かせなくなることがある
+        return uploadCard(content.kind, jpeg)
+      })
+      .then(
+        (uploaded) => {
+          if (!closed) setPage(uploaded)
+        },
+        () => {
+          setError(true)
+          setPage(null)
+        },
+      )
     return () => {
       closed = true
       if (url) URL.revokeObjectURL(url)
@@ -48,7 +60,8 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
     [image],
   )
 
-  const post = async () => {
+  /** 預けられなかったとき：画像をコピーしてから、X の投稿画面を開く */
+  const copyAndPost = async () => {
     const copied = image ? await copyImage(image.file) : false
     setNote(copied ? '画像をコピーしました。X の投稿欄に貼り付けてください。' : '画像はコピーできませんでした。保存してから投稿に付けてください。')
     // コピーを待つ間に、ブラウザが新しいタブを開かせなくなることがある。そのときは下のリンクから開いてもらう
@@ -62,7 +75,7 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
       <div className="modal__card share">
         <div className="share__image">
           {image ? (
-            <img src={image.url} alt="シェアする画像" width={1200} height={675} />
+            <img src={image.url} alt="シェアする画像" width={1200} height={630} />
           ) : (
             <p className="muted">{error ? '画像を作れませんでした。文だけで投稿できます。' : '画像を作っています…'}</p>
           )}
@@ -70,7 +83,14 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
         <div className="share__body">
           <p className="share__text">{shareText(content)}</p>
           <p className="share__note" role="status">
-            {note ?? '押すと画像がコピーされ、X の投稿画面が開きます。画像は投稿欄に貼り付けてください。'}
+            {note ??
+              (page === undefined
+                ? '投稿の準備をしています…'
+                : page
+                  ? '画像の準備ができました。開いた画面で「ポスト」を押すと、画像つきで投稿されます。'
+                  : error
+                    ? 'X の投稿画面が開きます。'
+                    : '画像を自動で付けられませんでした。押すと画像がコピーされるので、投稿欄に貼り付けてください。')}
             {note && (
               <>
                 {' '}
@@ -81,9 +101,15 @@ export function ShareDialog({ content, onClose }: { content: ShareContent; onClo
             )}
           </p>
           <div className="share__buttons">
-            <button type="button" className="btn btn--riichi" disabled={!image && !error} onClick={() => void post()}>
-              Xで投稿
-            </button>
+            {page ? (
+              <a className="btn btn--riichi" href={link} target="_blank" rel="noopener noreferrer">
+                Xで投稿
+              </a>
+            ) : (
+              <button type="button" className="btn btn--riichi" disabled={page === undefined} onClick={() => void copyAndPost()}>
+                Xで投稿
+              </button>
+            )}
             {image &&
               (canSend ? (
                 <button

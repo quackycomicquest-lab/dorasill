@@ -1,0 +1,17 @@
+{
+  // シェアした画像の置き場。公開のしかたは README.md
+  "name": "dorasill-share",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "share.plotduck.com", "custom_domain": true }],
+  // 通信の記録（IP アドレスなどを含みうる）を残さない
+  "observability": { "enabled": false },
+  "vars": { "APP_ORIGIN": "https://dorasill.plotduck.com" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "dorasill-share", "database_id": "8c4badba-7f35-49dd-ade8-e16fc05a9172", "migrations_dir": "migrations" }
+  ],
+  // 同じ相手からは1分に10回まで
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }]
+}
