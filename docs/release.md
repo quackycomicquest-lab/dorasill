@@ -58,4 +58,6 @@ AdSense に登録できるのは `plotduck.com` の形だけで、`dorasill.plot
 - [ ] 開発者登録（持ち主がやる。個人の登録では、販売元に本名が出る）
 - [x] 記録の書き出しと読み込み（2026-12-31）
 - [ ] AdMob（対局中は出さない）。入れたら、プライバシーポリシーと App Store のプライバシーの申告を書き換える
-- [ ] 説明文・スクリーンショット・年齢区分・審査メモ
+- [x] 説明文・スクリーンショット・年齢区分・審査メモの用意（2027-01-02、`docs/app-store.md`）
+- [ ] プライバシーポリシーの iPhone アプリ版を公開する（`pages/privacy-ios.html`。App Store の登録に要る）
+- [x] `PrivacyInfo.xcprivacy`（2027-01-02。App Store の提出に要る）

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8" />
+<!-- App Store 用の画像の枠。make.mjs が ?n=番号 を付けて開き、画像にする。色は src/index.css と同じ -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f5c842; color: #20251f; font-family: 'Hiragino Sans', sans-serif; overflow: hidden; }
+  .page { height: 1320px; display: flex; flex-direction: column; align-items: center; padding-top: 46px; }
+  .text { width: 2200px; display: flex; align-items: baseline; justify-content: space-between; white-space: nowrap; }
+  h1 { font-size: 124px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  p { font-size: 50px; font-weight: 700; }
+  img { display: block; width: 2200px; margin-top: 34px; border: 14px solid #fff; border-radius: 56px; box-shadow: 0 20px 0 #20251f; }
+</style>
+<div class="page">
+  <div class="text"><h1></h1><p></p></div>
+  <img alt="" />
+</div>
+<script>
+  const TEXTS = [
+    ['その一打、何点？', '1打ごとに、AIが100点満点で採点'],
+    ['立直か、ダマか。', '期待値の差を見て、答え合わせ'],
+    ['苦手は、復習問題に。', '70点未満の判断を、自動で出題'],
+    ['対局を、1手ずつ見直す。', '迷った場面の候補を比較'],
+    ['弱点が、ひと目で分かる。', '判断を分類ごとに集計'],
+    ['点数計算も、身につく。', '和了のたびに、点数表でテスト'],
+    ['打つほど、段位が上がる。', '10級から、めざせ十段'],
+  ]
+  const n = Number(new URLSearchParams(location.search).get('n'))
+  document.querySelector('h1').textContent = TEXTS[n - 1][0]
+  document.querySelector('p').textContent = TEXTS[n - 1][1]
+  document.querySelector('img').src = `screens/${n}.jpg`
+  document.body.style.zoom = innerHeight / 1320
+</script>
+</html>

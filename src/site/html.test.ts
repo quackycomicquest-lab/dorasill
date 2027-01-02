@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FROM_APP_KEY, PAGES } from './config'
-import { fillSiteParts, siteFiles } from './html'
+import { fillSiteParts, iosPrivacyPage, siteFiles } from './html'
 
 const none = { url: 'https://example.com/', contact: { operator: null, url: null, label: '' }, adsense: { client: null, slots: { history: null, article: null } } }
 const filled = {
@@ -33,6 +33,16 @@ describe('読み物のページ', () => {
     }
     expect(fillSiteParts(read('privacy.html'), filled, 'ios')).toContain('このアプリの中だけに保存します')
     expect(fillSiteParts(read('privacy.html'), filled)).toContain('利用者数の計測')
+  })
+
+  it('App Store に登録する iPhone アプリ版のプライバシーポリシー：アプリの中のページと同じ文で、題名とアドレスだけが変わる', () => {
+    const html = iosPrivacyPage(read('privacy.html'), filled)
+    expect(html).toContain('<h1>プライバシーポリシー（iPhone アプリ版）</h1>')
+    expect(html).toContain('<link rel="canonical" href="https://example.com/pages/privacy-ios.html" />')
+    expect(html).toContain('<a href="privacy.html">ブラウザ版のプライバシーポリシー</a>')
+    expect(html).not.toMatch(/<!--site:|__SITE_URL__|adsense|利用者数の計測|Android/i)
+    const paragraphs = (s: string) => s.match(/<(p|li|h2)[ >][\s\S]*?<\/\1>/g)!.filter((x) => !x.includes('ブラウザ版のプライバシーポリシー'))
+    expect(paragraphs(html)).toEqual(paragraphs(fillSiteParts(read('privacy.html'), filled, 'ios')))
   })
 
   it('広告の設定が空なら、広告のタグも ads.txt も出さない', () => {

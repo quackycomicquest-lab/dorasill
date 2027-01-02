@@ -78,6 +78,22 @@ export function fillSiteParts(html: string, site: Site = SITE, target: Target = 
     .replaceAll('__SITE_URL__', site.url)
 }
 
+/**
+ * iPhone アプリ版のプライバシーポリシー（公開先の pages/privacy-ios.html）。App Store の登録にアドレスが要る。
+ * 文は privacy.html の iOS 版をそのまま使い、題名・正式なアドレス・ブラウザ版への案内だけを変える
+ */
+export function iosPrivacyPage(html: string, site: Site = SITE): string {
+  const swap = (from: string, to: string) => {
+    if (html.split(from).length !== 2) throw new Error(`privacy.html に、ちょうど1つあるはずの文がありません：${from}`)
+    html = html.replace(from, to)
+  }
+  swap('<title>プライバシーポリシー', '<title>プライバシーポリシー（iPhone アプリ版）')
+  swap('__SITE_URL__pages/privacy.html', '__SITE_URL__pages/privacy-ios.html')
+  swap('<h1>プライバシーポリシー</h1>', '<h1>プライバシーポリシー（iPhone アプリ版）</h1>')
+  swap('<h2>端末の中に保存する記録</h2>', '<p>ブラウザで使う DORASILL については、<a href="privacy.html">ブラウザ版のプライバシーポリシー</a>をご覧ください。</p>\n\n      <h2>端末の中に保存する記録</h2>')
+  return fillSiteParts(html, site, 'ios')
+}
+
 /** 公開先の直下に置くファイル（名前 → 中身） */
 export function siteFiles(site: Site = SITE): Record<string, string> {
   const urls = [site.url, ...PAGES.map((p) => `${site.url}pages/${p.file}`)]

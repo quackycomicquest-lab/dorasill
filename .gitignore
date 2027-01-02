@@ -42,3 +42,7 @@ tools/tiles/out/
 
 # Cloudflare の手元の作業用（tools/usage）
 .wrangler/
+
+# App Store 用の画像（node store/ios/make.mjs で再生成）
+store/ios/6.3/
+store/ios/6.9/
